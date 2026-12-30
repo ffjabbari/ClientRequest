@@ -152,3 +152,11 @@ def test_a_finished_request_is_drafted_after_a_half_typed_one():
     old = ["Write a SQL that shows all the Classes in the U"]
     assert not detect.seen_before("Write a SQL that shows all the Classes in the University table for Fall 2027", old, 0.85)
     assert detect.seen_before("Write a SQL that shows all the Classes in the U.", old, 0.85)
+
+
+def test_the_draft_is_for_the_request_that_was_picked(brain):
+    prompts = []
+    brain.check = fake_check("sql", "Create a report that shows each student's grade in Algebra classes for fall 2026")
+    brain.write = lambda p, i: prompts.append(p) or fake_draft(SQL)(p, i)
+    handle(brain, "Write a SQL that shows all the classes\nCreate a report that shows each student's grade in Algebra for fall 2026", None, now=WHEN)
+    assert "<request>Create a report that shows each student's grade in Algebra classes for fall 2026</request>" in prompts[0]

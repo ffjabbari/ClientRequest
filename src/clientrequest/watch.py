@@ -70,7 +70,7 @@ def handle(brain: Brain, text: str, image: bytes | None, now: datetime | None = 
         return {"result": "not a request"}
     if detect.seen_before(found["request_text"], brain.done, brain.same_ratio):
         return {"result": "already drafted", "kind": found["kind"]}
-    d = agent.draft(found["kind"], text, image, brain.write)
+    d = agent.draft(found["kind"], text, image, brain.write, found["request_text"])
     version = output.next_version(brain.out)
     vpath, latest = output.save(brain.out, found["kind"], version, agent.render(found["kind"], d, version, now or datetime.now()))
     brain.remember(found["request_text"])
