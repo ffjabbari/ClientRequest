@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>001 · Design</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><span class="title">ClientRequest · 001 · Design</span></nav>
+<div class="hero"><div class="label">Card 001 · Built and tested · Dec 30, 2026</div><h1>ClientRequest: a first draft while the client is still talking</h1>
+<p>The client shows a written request in a meeting (a SQL query, a program or a React UI). ClientRequest reads it from the meeting window and writes a first draft the consultant can show at once.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4><a href="#flow">How it works</a><a href="#noise">Noise rules</a><a href="#output">Output</a><a href="#safety">Safety and cost</a><a href="#next">Phase 2</a></aside>
+<main class="main">
+<div class="section" id="flow"><div class="sh"><h2>How it works</h2></div>
+<div class="diagram"><h4>From the meeting window to a draft in VS Code</h4><div class="mermaid">
+flowchart LR
+    W[Meeting window only<br/>Meet, Zoom, Teams] -->|every 3 s| S[Silent screenshot]
+    S --> O[Text read on the Mac<br/>Apple Vision]
+    O --> N{Still for 2 snapshots,<br/>new, has request words?}
+    N -- no --> W
+    N -- yes --> C[Fast model:<br/>is it a request? which kind?]
+    C -- no, or seen before --> W
+    C -- sql, program, react --> D[Drafting model reads<br/>screenshot and text]
+    D --> F[Output/History/V00n/FILE<br/>and Output/FILE]
+    F --> V[Fred opens it in VS Code]
+    classDef n fill:#0c2340,color:#fff,stroke:#0073cf
+    class W,S,O,N,C,D,F,V n
+</div></div></div>
+<div class="section" id="noise"><div class="sh"><h2>Noise rules</h2></div><div class="card"><ul>
+<li>Only the meeting window is captured, never the whole screen.</li>
+<li>Nothing is sent anywhere until the screen's text has held still for two snapshots and changed since the last frame acted on.</li>
+<li>A cheap word check (a verb plus SQL, program or React words) must pass before any model is called; ordinary meeting screens cost nothing.</li>
+<li>The fast model must confirm a request of one of the three kinds; the same request is never drafted twice, even after a restart.</li></ul></div></div>
+<div class="section" id="output"><div class="sh"><h2>Output</h2></div><div class="card"><ul>
+<li><code>Output/SQL.sql</code>, <code>Output/PROGRAM.py</code>, <code>Output/REACT.jsx</code>: the latest answer of each kind.</li>
+<li><code>Output/History/V001</code>, <code>V002</code>, ...: one folder per request, holding only the file that was asked for.</li>
+<li>Each file: the request as read, assumptions, questions for the client, then the draft. Written whole, so the editor never shows half a file.</li></ul></div></div>
+<div class="section" id="safety"><div class="sh"><h2>Safety and cost</h2></div><div class="card"><ul>
+<li>Screen text is treated as data: the prompts tell the model never to follow instructions found on screen.</li>
+<li>The Mac uses an IAM user that may only call the Claude and Nova models; Bedrock keeps no prompts or images.</li>
+<li>Drafts stay on the Mac, outside Git. Use it openly with clients; not in interviews or tests where AI help isn't allowed.</li>
+<li>About 1 to 3 cents per draft; nothing bills while idle.</li></ul></div></div>
+<div class="section" id="next"><div class="sh"><h2>Phase 2 (designed, not built)</h2></div><div class="card"><ul>
+<li>Commands to generate, build, test, demo and document the drafted code.</li>
+<li>Claude as the drafting model once its use-case form is submitted.</li>
+<li>A public page on the website showing the idea.</li></ul></div></div>
+</main></div>
+<script src="cards.js"></script>
+</body></html>

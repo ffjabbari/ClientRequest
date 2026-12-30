@@ -1,0 +1,114 @@
+"""The watcher: every few seconds, a snapshot of the meeting window, its text, and (only when a new request is on screen) a first draft
+written into Output/. One function, handle(), does the work for both the live loop and a single image (`--once`), so tests run it directly."""
+from __future__ import annotations
+import json
+import signal
+import subprocess  # noqa: S404 (fixed argv: osascript)
+import tempfile
+import time
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from clientrequest import agent, detect, output
+
+ROOT = Path(__file__).resolve().parents[2]
+STATE = ROOT / ".clientrequest"
+LOG = Path.home() / "Library" / "Logs" / "clientrequest.log"
+
+
+def log(line: str) -> None:
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    with LOG.open("a") as f:
+        f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}\n")
+
+
+def notify(title: str, text: str) -> None:
+    subprocess.run(["/usr/bin/osascript", "-e", f"display notification {json.dumps(text)} with title {json.dumps(title)}"], check=False, capture_output=True)  # noqa: S603
+
+
+def load_config(path: Path = ROOT / "config.json") -> dict:
+    return json.loads(path.read_text())
+
+
+@dataclass
+class Brain:
+    """What the watcher remembers: the screen's steadiness and the requests already drafted (kept across restarts)."""
+    out: Path
+    check: Any                      # (prompt, image) -> text: the fast model
+    write: Any                      # (prompt, image) -> text: the drafting model
+    same_ratio: float = 0.85
+    done_file: Path = STATE / "requests.json"
+    done: list = field(default_factory=list)
+
+    def __post_init__(self):
+        if self.done_file.exists():
+            self.done = json.loads(self.done_file.read_text())
+
+    def remember(self, request: str) -> None:
+        self.done = (self.done + [request])[-200:]
+        self.done_file.parent.mkdir(parents=True, exist_ok=True)
+        self.done_file.write_text(json.dumps(self.done))
+
+
+def handle(brain: Brain, text: str, image: bytes | None, now: datetime | None = None, force: bool = False) -> dict:
+    """One steady screen: is it a new request? If so, draft it and save it. Returns what happened (for the log and tests)."""
+    kind = detect.guess(text)
+    if not kind and not force:
+        return {"result": "no request words"}
+    found = agent.check(text, brain.check)
+    if not found:
+        return {"result": "not a request"}
+    if detect.seen_before(found["request_text"], brain.done, brain.same_ratio):
+        return {"result": "already drafted", "kind": found["kind"]}
+    d = agent.draft(found["kind"], text, image, brain.write)
+    version = output.next_version(brain.out)
+    vpath, latest = output.save(brain.out, found["kind"], version, agent.render(found["kind"], d, version, now or datetime.now()))
+    brain.remember(found["request_text"])
+    return {"result": "drafted", "kind": found["kind"], "version": version, "file": str(latest), "history": str(vpath), "title": d["title"]}
+
+
+def run(cfg: dict, once_image: Path | None = None) -> int:  # noqa: C901 - the loop and its guards read best in one place
+    from clientrequest import bedrock, capture
+    out = ROOT / cfg["output_dir"]
+    brain = Brain(out, bedrock.model(cfg["check_model"], cfg["aws_profile"], cfg["region"], 600),
+                  bedrock.model(cfg["draft_model"], cfg["aws_profile"], cfg["region"]), cfg["same_request_ratio"])
+    if once_image:
+        r = handle(brain, capture.read_text(once_image), once_image.read_bytes(), force=True)
+        log(f"once {once_image.name}: {r}")
+        print(json.dumps(r, indent=1))
+        return 0
+    steady = detect.Steady(cfg["stable_snapshots"], cfg["min_text_chars"])
+    stop = {"now": False}
+    signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
+    log("watching started")
+    notify("ClientRequest", "Watching the meeting window for client requests")
+    missing_since = None
+    with tempfile.TemporaryDirectory() as tmp:
+        shot = Path(tmp) / "screen.png"
+        while not stop["now"]:
+            try:
+                win = capture.pick(capture.windows(), cfg["windows"])
+                if not win:
+                    if missing_since is None:
+                        missing_since = time.monotonic()
+                        log("no meeting window found (Meet, Zoom or Teams); waiting")
+                    time.sleep(cfg["interval_seconds"])
+                    continue
+                missing_since = None
+                if capture.snapshot(win["id"], shot):
+                    text = steady.feed(capture.read_text(shot))
+                    if text:
+                        r = handle(brain, text, shot.read_bytes())
+                        if r["result"] != "no request words":
+                            log(f"{win['app']}: {r}")
+                        if r["result"] == "drafted":
+                            notify("ClientRequest", f"New {r['kind'].upper()} draft ({r['version']}): {r['title']}")
+            except KeyboardInterrupt:
+                break
+            except Exception as exc:  # noqa: BLE001 - one bad frame or a network blip must not stop the watcher
+                log(f"error: {type(exc).__name__}: {str(exc)[:200]}")
+                time.sleep(10)
+            time.sleep(cfg["interval_seconds"])
+    log("watching stopped")
+    return 0

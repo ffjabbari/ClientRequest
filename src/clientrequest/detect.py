@@ -1,0 +1,60 @@
+"""Deciding when the screen shows something new and still, and whether it looks like a request. Pure functions, no AWS.
+Noise rules: act only on text that held still for N snapshots, that changed since the last frame acted on, and that names a kind of work."""
+from __future__ import annotations
+import difflib
+import re
+from dataclasses import dataclass, field
+
+KINDS = {
+    "sql": ["sql", "query", "select ", "join", "table", "tables", "database", "schema", "group by", "where clause"],
+    "program": ["program", "python", "script", "function", "class ", "api", "endpoint", "algorithm", "code that", "write code"],
+    "react": ["react", " ui", "user interface", "screen", "page", "component", "form", "dashboard", "front end", "frontend", "web app"],
+}
+VERBS = ["write", "create", "build", "design", "develop", "make", "show", "generate", "implement", "give me", "need", "list", "find", "return"]
+
+
+def norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text.lower()).strip()
+
+
+def similar(a: str, b: str) -> float:
+    return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio() if a and b else 0.0
+
+
+def guess(text: str) -> str | None:
+    """A cheap first look: a verb plus a kind word. The model makes the real decision."""
+    t = f" {norm(text)} "
+    if not any(v in t for v in VERBS):
+        return None
+    scores = {k: sum(t.count(w) for w in ws) for k, ws in KINDS.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] else None
+
+
+@dataclass
+class Steady:
+    """Feed it each snapshot's text; it answers with the text once the screen has held still and differs from the last frame acted on."""
+    stable_needed: int = 2
+    min_chars: int = 25
+    last: str = ""
+    count: int = 0
+    acted: str = ""
+    history: list = field(default_factory=list)
+
+    def feed(self, text: str) -> str | None:
+        if len(norm(text)) < self.min_chars:
+            self.last, self.count = text, 0
+            return None
+        if similar(text, self.last) >= 0.97:
+            self.count += 1
+        else:
+            self.last, self.count = text, 1
+        if self.count >= self.stable_needed and similar(text, self.acted) < 0.97:
+            self.acted = text
+            return text
+        return None
+
+
+def seen_before(request: str, previous: list[str], ratio: float) -> bool:
+    """True when this request was already drafted (same words, give or take what the text reader got wrong)."""
+    return any(similar(request, p) >= ratio for p in previous)

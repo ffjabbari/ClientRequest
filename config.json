@@ -1,0 +1,19 @@
+{
+  "aws_profile": "clientrequest",
+  "region": "us-east-1",
+  "_models": "Claude (better at reading screens): global.anthropic.claude-sonnet-4-6 and global.anthropic.claude-haiku-4-5-20251001-v1:0, after the Anthropic use-case form is submitted in the Bedrock console",
+  "draft_model": "us.amazon.nova-pro-v1:0",
+  "check_model": "us.amazon.nova-lite-v1:0",
+  "interval_seconds": 3,
+  "stable_snapshots": 2,
+  "windows": [
+    {"app": "zoom.us", "title": "Meeting"},
+    {"app": "Google Chrome", "title": "Meet"},
+    {"app": "Safari", "title": "Meet"},
+    {"app": "Arc", "title": "Meet"},
+    {"app": "Microsoft Teams", "title": "Meeting"}
+  ],
+  "output_dir": "Output",
+  "min_text_chars": 25,
+  "same_request_ratio": 0.85
+}
