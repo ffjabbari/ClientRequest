@@ -23,6 +23,25 @@ def log(line: str) -> None:
         f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}\n")
 
 
+EVENTS = STATE / "events.log"
+_last_said: dict[str, float] = {}
+
+
+def event(kind: str, text: str, alert: bool = False, every: float = 300) -> None:
+    """A health line for the session script and the Kiro chat (OK, WAIT, SKIPPED, PROBLEM), and a Mac notification if `alert`.
+    The same kind of message is repeated at most every `every` seconds, so a lasting problem doesn't flood the screen."""
+    key = f"{kind}:{text[:40]}"
+    if time.monotonic() - _last_said.get(key, -1e9) < every:
+        return
+    _last_said[key] = time.monotonic()
+    log(f"{kind}: {text}")
+    EVENTS.parent.mkdir(parents=True, exist_ok=True)
+    with EVENTS.open("a") as f:
+        f.write(f"{kind}: {datetime.now():%Y-%m-%d %H:%M:%S} {text}\n")
+    if alert:
+        notify(f"ClientRequest: {kind.lower()}", text)
+
+
 def notify(title: str, text: str) -> None:
     subprocess.run(["/usr/bin/osascript", "-e", f"display notification {json.dumps(text)} with title {json.dumps(title)}"], check=False, capture_output=True)  # noqa: S603
 
@@ -97,35 +116,51 @@ def run(cfg: dict, once_image: Path | None = None) -> int:  # noqa: C901 - the l
     steady = detect.Steady(cfg["stable_snapshots"], cfg["min_text_chars"])
     stop = {"now": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
-    log("watching started")
-    notify("ClientRequest", "Watching the meeting window for client requests")
-    missing_since = None
+    event("OK", "watching started; looking for a Meet, Zoom or Teams meeting window", alert=True, every=0)
+    missing_since, seen_window, failures = None, None, 0
     with tempfile.TemporaryDirectory() as tmp:
         shot = Path(tmp) / "screen.png"
         while not stop["now"]:
             try:
-                win = capture.pick(capture.windows(), cfg["windows"])
+                wins = capture.windows()
+                if wins and not any(w["title"] for w in wins):
+                    event("PROBLEM", "can't read window titles: allow Screen Recording for this app (System Settings, Privacy & Security)", alert=True)
+                win = capture.pick(wins, cfg["windows"])
                 if not win:
-                    if missing_since is None:
-                        missing_since = time.monotonic()
-                        log("no meeting window found (Meet, Zoom or Teams); waiting")
+                    missing_since = missing_since or time.monotonic()
+                    if time.monotonic() - missing_since > 30:
+                        event("WAIT", "no meeting window: open Google Meet (or Zoom or Teams) in front", alert=bool(seen_window), every=600)
+                        seen_window = None
                     time.sleep(cfg["interval_seconds"])
                     continue
                 missing_since = None
-                if capture.snapshot(win["id"], shot):
+                if seen_window != win["title"]:
+                    seen_window = win["title"]
+                    event("OK", f"watching {win['app']}: {win['title'][:50]}", alert=True, every=0)
+                if not capture.snapshot(win["id"], shot):
+                    event("PROBLEM", "can't take a snapshot of the meeting window (Screen Recording permission?)", alert=True)
+                else:
+                    first = not steady.acted  # the first look treats the whole screen as new: no SKIPPED lines for it
                     text = steady.feed(capture.read_text(shot))
                     if text:
                         r = handle(brain, text, shot.read_bytes(), fresh=steady.fresh)
-                        if r["result"] != "no request words" or steady.fresh.strip():
-                            log(f"{win['app']}: {r}" + (f" new text: {' '.join(steady.fresh.split())[:80]!r}" if r["result"] == "no request words" else ""))
+                        failures = 0
+                        new = " ".join(steady.fresh.split())[:100]
+                        if r["result"] != "no request words" or new:
+                            log(f"{win['app']}: {r}" + (f" new text: {new!r}" if new else ""))
+                        if r["result"] == "not a request" and not first and len(new.split()) >= 3:
+                            event("SKIPPED", f"new text didn't look like a request: {new}", alert=True, every=0)
                         if r["result"] == "drafted":
                             notify("ClientRequest", f"New {r['kind'].upper()} draft ({r['version']}): {r['title']}")
                             open_in_editor(cfg.get("open_with", ""), Path(r["file"]))
             except KeyboardInterrupt:
                 break
             except Exception as exc:  # noqa: BLE001 - one bad frame or a network blip must not stop the watcher
+                failures += 1
                 log(f"error: {type(exc).__name__}: {str(exc)[:200]}")
-                time.sleep(10)
+                why = "can't reach AWS Bedrock" if any(w in f"{type(exc).__name__} {exc}" for w in ("Endpoint", "Credential", "Token", "Bedrock", "Throttl", "AccessDenied", "Connect")) else "a draft failed"
+                event("PROBLEM", f"{why}: {str(exc)[:120]}", alert=True)
+                time.sleep(min(10 * failures, 60))
             time.sleep(cfg["interval_seconds"])
-    log("watching stopped")
+    event("OK", "watching stopped", every=0)
     return 0

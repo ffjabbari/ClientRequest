@@ -64,26 +64,37 @@ def main(argv: list[str]) -> int:
                 main([])
             finally:
                 sys.stdout = real
-        feed, pos = ROOT / cfg["output_dir"] / "requests.log", watch.STATE / "feed.pos"
-        feed.touch()
-        start = int(pos.read_text()) if pos.exists() else feed.stat().st_size
+        # the drafts, plus the watcher's SKIPPED and PROBLEM lines, so nothing fails silently in the chat either
+        files = {"feed": ROOT / cfg["output_dir"] / "requests.log", "events": watch.EVENTS}
+        posf = watch.STATE / "next.pos"
+        import json as _json
+        pos = _json.loads(posf.read_text()) if posf.exists() else {}
+        for k, f in files.items():
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.touch()
+            pos.setdefault(k, f.stat().st_size)
         i = argv.index("--next")
         end = time.monotonic() + (int(argv[i + 1]) if len(argv) > i + 1 else 840)
         while time.monotonic() < end:
-            size = feed.stat().st_size
-            if size < start:
-                start = 0  # the feed was cleared
-            if size > start:
-                with feed.open() as f:
-                    f.seek(start)
-                    print(f.read().rstrip(), flush=True)
-                pos.write_text(str(size))
+            out = []
+            for k, f in files.items():
+                size = f.stat().st_size
+                if size < pos[k]:
+                    pos[k] = 0
+                if size > pos[k]:
+                    with f.open() as fh:
+                        fh.seek(pos[k])
+                        new = fh.read().splitlines()
+                    out += [x for x in new if x.strip() and (k == "feed" or x.startswith(("PROBLEM", "SKIPPED")))]
+                    pos[k] = size
+            posf.write_text(_json.dumps(pos))
+            if out:
+                print("\n".join(out), flush=True)
                 return 0
             if not running():
-                print("(the watcher stopped)")
+                print("PROBLEM: the watcher is not running: start scripts/session.py")
                 return 0
             time.sleep(2)
-        pos.write_text(str(start))
         return 0
     if "--follow" in argv:
         if not running():

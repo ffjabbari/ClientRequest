@@ -12,6 +12,7 @@ or tested (phase 1). `Output/` stays on this Mac (git-ignored): it holds the cli
 
 ## Run it
 ```
+.venv/bin/python scripts/session.py                     # A CLIENT SESSION: checks, keeps watching, prints one line per request or problem
 python3.12 scripts/setup.py --test                      # virtual environment, dependencies, tests
 cd terraform/clientrequest && terraform init -backend-config=backend.s3.tfbackend && terraform apply && cd ../..   # once (work2)
 python3 scripts/create-key.py                           # once: the Bedrock-only key, saved as AWS profile clientrequest
