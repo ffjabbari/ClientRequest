@@ -116,8 +116,8 @@ def run(cfg: dict, once_image: Path | None = None) -> int:  # noqa: C901 - the l
                     text = steady.feed(capture.read_text(shot))
                     if text:
                         r = handle(brain, text, shot.read_bytes(), fresh=steady.fresh)
-                        if r["result"] != "no request words":
-                            log(f"{win['app']}: {r}")
+                        if r["result"] != "no request words" or steady.fresh.strip():
+                            log(f"{win['app']}: {r}" + (f" new text: {' '.join(steady.fresh.split())[:80]!r}" if r["result"] == "no request words" else ""))
                         if r["result"] == "drafted":
                             notify("ClientRequest", f"New {r['kind'].upper()} draft ({r['version']}): {r['title']}")
                             open_in_editor(cfg.get("open_with", ""), Path(r["file"]))

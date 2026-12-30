@@ -21,9 +21,15 @@ def similar(a: str, b: str) -> float:
     return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio() if a and b else 0.0
 
 
+STRONG = {"sql": [" sql ", " sal ", " query ", " report "], "program": [" python ", " program ", " script "], "react": [" react ", " ui "]}
+
+
 def guess(text: str) -> str | None:
-    """A cheap first look: a verb plus a kind word. The model makes the real decision."""
-    t = f" {norm(text)} "
+    """A cheap first look: a verb plus a kind word, or a kind word that needs no verb ("sql student's last name"). The model decides."""
+    t = f" {re.sub(r'[^a-z0-9 ]', ' ', norm(text))} "
+    for kind, words in STRONG.items():
+        if any(w in t for w in words):
+            return kind
     if not any(v in t for v in VERBS):
         return None
     scores = {k: sum(t.count(w) for w in ws) for k, ws in KINDS.items()}

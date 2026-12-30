@@ -173,3 +173,9 @@ def test_a_casual_follow_up_in_chat_is_the_new_request(brain):
     r = handle(brain, after, None, now=WHEN, fresh=s.fresh)
     assert r["result"] == "drafted" and "<new>How about a Teacher count report</new>" in prompts[0]
     assert detect.guess("How about a Teacher count report") == "sql"
+
+
+def test_a_short_request_without_a_verb_counts():
+    assert detect.guess("sql student's last name") == "sql"
+    assert detect.guess("react teacher list") == "react" and detect.guess("python csv totals") == "program"
+    assert detect.guess("Fred Jabbari 12:58 PM") is None
