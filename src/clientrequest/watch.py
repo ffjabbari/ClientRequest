@@ -28,9 +28,9 @@ def notify(title: str, text: str) -> None:
 
 
 def open_in_editor(editor: str, path: Path) -> None:
-    """Show the new draft at once in the editor window that already has the repo open (Kiro or VS Code)."""
+    """Show the new draft at once, as a tab in the editor window in front (Kiro or VS Code); the window's folder is not changed."""
     if editor and Path(editor).exists():
-        subprocess.run([editor, "--reuse-window", str(ROOT), str(path)], check=False, capture_output=True, timeout=20)  # noqa: S603
+        subprocess.run([editor, "--reuse-window", str(path)], check=False, capture_output=True, timeout=20)  # noqa: S603 (a tab in the current window)
 
 
 def load_config(path: Path = ROOT / "config.json") -> dict:
