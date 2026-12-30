@@ -45,7 +45,7 @@ class Steady:
         if len(norm(text)) < self.min_chars:
             self.last, self.count = text, 0
             return None
-        if similar(text, self.last) >= 0.97:
+        if norm(text) == norm(self.last):  # exactly the same: a few typed letters must count as a change, so nothing is read mid-sentence
             self.count += 1
         else:
             self.last, self.count = text, 1

@@ -87,9 +87,17 @@ def test_noise_rules_wait_for_a_still_screen_and_act_once():
     s = detect.Steady(stable_needed=2, min_chars=25)
     assert s.feed("short") is None
     assert s.feed(SQL_SCREEN) is None                       # first time seen
-    assert s.feed(SQL_SCREEN.replace("Mute", "Mute ")) == SQL_SCREEN.replace("Mute", "Mute ")  # held still: act
+    assert s.feed(SQL_SCREEN.replace("Mute", "Mute ")) == SQL_SCREEN.replace("Mute", "Mute ")  # held still (spacing aside): act
     assert s.feed(SQL_SCREEN) is None                       # same screen: already acted on
     assert s.feed(REACT_SCREEN) is None and s.feed(REACT_SCREEN) == REACT_SCREEN
+
+
+def test_typing_in_progress_is_not_read():
+    s = detect.Steady(stable_needed=3, min_chars=10)
+    typed = ["Write a SQL that shows all the", "Write a SQL that shows all the Classes", "Write a SQL that shows all the Classes in the University table"]
+    out = [s.feed("Meet " + t) for t in typed]
+    assert out == [None, None, None]
+    assert s.feed("Meet " + typed[-1]) is None and s.feed("Meet " + typed[-1]) == "Meet " + typed[-1]
 
 
 def test_guess_needs_a_verb_and_a_kind():

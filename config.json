@@ -5,7 +5,7 @@
   "draft_model": "us.amazon.nova-pro-v1:0",
   "check_model": "us.amazon.nova-lite-v1:0",
   "interval_seconds": 3,
-  "stable_snapshots": 2,
+  "stable_snapshots": 3,
   "windows": [
     {"app": "zoom.us", "title": "Meeting"},
     {"app": "Google Chrome", "title": "Meet"},
