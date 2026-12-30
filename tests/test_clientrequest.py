@@ -43,7 +43,8 @@ def test_a_sql_request_becomes_v001_and_the_latest_sql_file(brain):
     assert text.startswith("-- ClientRequest V001 · Fall 2027 students · first draft, Dec 30, 2026 10:05 AM")
     assert "-- Assumptions:\n--   - A Student table and an Enrollment table exist" in text and "-- Questions for the client:" in text
     assert text.rstrip().endswith("WHERE m.term = 'Fall' AND m.year = 2027;") and "```" not in text
-    assert sorted(p.name for p in brain.out.iterdir()) == ["History", "SQL.sql"]  # only the file that was asked for
+    assert sorted(p.name for p in brain.out.iterdir()) == ["History", "SQL.sql", "requests.log"]  # only the file that was asked for
+    assert (brain.out / "requests.log").read_text() == "SQL: 2026-12-30 10:05:00 Output/History/V001/SQL.sql: Names of all students enrolled in classes for fall 2027\n"
 
 
 def test_the_same_request_is_not_drafted_twice_even_after_a_restart(brain, tmp_path):
@@ -68,7 +69,8 @@ def test_each_new_request_is_the_next_version_and_latest_files_stay(brain):
     prog = (brain.out / "PROGRAM.py").read_text()
     assert prog.startswith("# ClientRequest V003") and '\n\n"""Totals per customer."""' in prog
     compile(prog, "PROGRAM.py", "exec")  # the header keeps the file valid Python
-    assert sorted(p.name for p in brain.out.iterdir()) == ["History", "PROGRAM.py", "REACT.jsx", "SQL.sql"]
+    assert sorted(p.name for p in brain.out.iterdir()) == ["History", "PROGRAM.py", "REACT.jsx", "SQL.sql", "requests.log"]
+    assert [x.split(":")[0] for x in (brain.out / "requests.log").read_text().splitlines()] == ["SQL", "REACT", "PROGRAM"]
     assert sorted(p.name for p in (brain.out / "History").iterdir()) == ["V001", "V002", "V003"]
 
 

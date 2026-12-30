@@ -21,6 +21,7 @@ python3 scripts/create-key.py                           # once: the Bedrock-only
 ```
 Run Terraform with `env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY`. The first time, allow Screen Recording for the app you start it
 from: System Settings, Privacy & Security, Screen Recording, turn on Terminal (or VS Code or Kiro), then quit and reopen that app.
+Every draft also adds one line to `Output/requests.log` (`SQL: <time> <file>: <request>`); follow it with `tail -f Output/requests.log`.
 Log: `~/Library/Logs/clientrequest.log`. Start over: delete `Output/History`, the three files in `Output/`, and `.clientrequest/`.
 
 ## How it works

@@ -51,6 +51,15 @@ class Brain:
         self.done_file.write_text(json.dumps(self.done))
 
 
+def feed(out: Path, kind: str, when: datetime, vpath: Path, request: str) -> str:
+    """One line per draft in Output/requests.log: "SQL: 2026-12-30 11:18:41 Output/History/V005/SQL.sql: the request"."""
+    rel = vpath.relative_to(out.parent) if out.parent in vpath.parents else vpath
+    line = f"{kind.upper()}: {when:%Y-%m-%d %H:%M:%S} {rel}: {' '.join(request.split())}"
+    with (out / "requests.log").open("a") as f:
+        f.write(line + "\n")
+    return line
+
+
 def handle(brain: Brain, text: str, image: bytes | None, now: datetime | None = None, force: bool = False) -> dict:
     """One steady screen: is it a new request? If so, draft it and save it. Returns what happened (for the log and tests)."""
     kind = detect.guess(text)
@@ -65,6 +74,7 @@ def handle(brain: Brain, text: str, image: bytes | None, now: datetime | None = 
     version = output.next_version(brain.out)
     vpath, latest = output.save(brain.out, found["kind"], version, agent.render(found["kind"], d, version, now or datetime.now()))
     brain.remember(found["request_text"])
+    feed(brain.out, found["kind"], now or datetime.now(), vpath, found["request_text"])
     return {"result": "drafted", "kind": found["kind"], "version": version, "file": str(latest), "history": str(vpath), "title": d["title"]}
 
 
