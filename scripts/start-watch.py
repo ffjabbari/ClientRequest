@@ -13,6 +13,7 @@ import signal
 import subprocess  # noqa: S404 (fixed argv: this same script)
 import sys
 import tempfile
+import time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -66,6 +67,12 @@ def main(argv: list[str]) -> int:
         pid = running()
         if pid:
             os.kill(pid, signal.SIGTERM)
+            for _ in range(40):  # wait for it to finish its current frame, so a new watcher never overlaps it
+                try:
+                    os.kill(pid, 0)
+                    time.sleep(0.5)
+                except OSError:
+                    break
             print("stopped")
         else:
             print("not running")
@@ -77,7 +84,8 @@ def main(argv: list[str]) -> int:
         try:
             return watch.run(cfg)
         finally:
-            PID.unlink(missing_ok=True)
+            if PID.exists() and PID.read_text().strip() == str(os.getpid()):  # only our own: a newer watcher may have started
+                PID.unlink()
     if running():
         print(f"already watching (pid {running()}). Stop with --stop.")
         return 0
