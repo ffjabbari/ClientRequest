@@ -46,10 +46,16 @@ def first_json(text: str) -> dict:
     return json.loads(m.group(0))
 
 
-def check(text: str, model) -> dict | None:
-    """{"kind", "request_text"} if the screen holds a request, else None."""
+FRESH = """
+The text that JUST APPEARED on screen (since the last look) is below. If it holds a request, return that one, even if it is short or
+casual ("How about a teacher count report"), and ignore older requests elsewhere on screen. If it holds no request, return request false.
+<new>{fresh}</new>"""
+
+
+def check(text: str, model, fresh: str = "") -> dict | None:
+    """{"kind", "request_text"} if the screen holds a request, else None. `fresh` is the text that just appeared, where a new request is."""
     try:
-        p = first_json(model(CHECK_PROMPT.format(text=text[:6000]), None))
+        p = first_json(model(CHECK_PROMPT.format(text=text[:6000]) + (FRESH.format(fresh=fresh[:3000]) if fresh.strip() else ""), None))
     except Exception:  # noqa: BLE001 - an unreadable answer means: not a request this time
         return None
     if p.get("request") is not True or p.get("kind") not in KINDS or len(str(p.get("request_text", "")).strip()) < 10:

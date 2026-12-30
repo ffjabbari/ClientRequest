@@ -10,7 +10,7 @@ KINDS = {
     "program": ["program", "python", "script", "function", "class ", "api", "endpoint", "algorithm", "code that", "write code"],
     "react": ["react", " ui", "user interface", "screen", "page", "component", "form", "dashboard", "front end", "frontend", "web app"],
 }
-VERBS = ["write", "create", "build", "design", "develop", "make", "show", "generate", "implement", "give me", "need", "list", "find", "return"]
+VERBS = ["how about", "what about", "can you", "could you", "please", "i want", "i need", "we need", "let's", "write", "create", "build", "design", "develop", "make", "show", "generate", "implement", "give me", "need", "list", "find", "return"]
 
 
 def norm(text: str) -> str:
@@ -39,6 +39,7 @@ class Steady:
     last: str = ""
     count: int = 0
     acted: str = ""
+    fresh: str = ""                 # lines that appeared since the last screen acted on (where a new request is)
     history: list = field(default_factory=list)
 
     def feed(self, text: str) -> str | None:
@@ -49,10 +50,17 @@ class Steady:
             self.count += 1
         else:
             self.last, self.count = text, 1
-        if self.count >= self.stable_needed and similar(text, self.acted) < 0.97:
+        if self.count >= self.stable_needed and norm(text) != norm(self.acted):
+            self.fresh = new_lines(self.acted, text)
             self.acted = text
             return text
         return None
+
+
+def new_lines(before: str, after: str) -> str:
+    """The lines of `after` that were not on screen in `before` (chat messages keep scrolling up; the new one is here)."""
+    old = {norm(x) for x in before.splitlines()}
+    return "\n".join(x for x in after.splitlines() if norm(x) and norm(x) not in old)
 
 
 def seen_before(request: str, previous: list[str], ratio: float) -> bool:

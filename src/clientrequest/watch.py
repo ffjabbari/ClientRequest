@@ -66,12 +66,12 @@ def feed(out: Path, kind: str, when: datetime, vpath: Path, request: str) -> str
     return line
 
 
-def handle(brain: Brain, text: str, image: bytes | None, now: datetime | None = None, force: bool = False) -> dict:
+def handle(brain: Brain, text: str, image: bytes | None, now: datetime | None = None, force: bool = False, fresh: str = "") -> dict:
     """One steady screen: is it a new request? If so, draft it and save it. Returns what happened (for the log and tests)."""
-    kind = detect.guess(text)
+    kind = detect.guess(fresh) if fresh.strip() else detect.guess(text)
     if not kind and not force:
         return {"result": "no request words"}
-    found = agent.check(text, brain.check)
+    found = agent.check(text, brain.check, fresh)
     if not found:
         return {"result": "not a request"}
     if detect.seen_before(found["request_text"], brain.done, brain.same_ratio):
@@ -115,7 +115,7 @@ def run(cfg: dict, once_image: Path | None = None) -> int:  # noqa: C901 - the l
                 if capture.snapshot(win["id"], shot):
                     text = steady.feed(capture.read_text(shot))
                     if text:
-                        r = handle(brain, text, shot.read_bytes())
+                        r = handle(brain, text, shot.read_bytes(), fresh=steady.fresh)
                         if r["result"] != "no request words":
                             log(f"{win['app']}: {r}")
                         if r["result"] == "drafted":

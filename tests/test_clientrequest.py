@@ -160,3 +160,16 @@ def test_the_draft_is_for_the_request_that_was_picked(brain):
     brain.write = lambda p, i: prompts.append(p) or fake_draft(SQL)(p, i)
     handle(brain, "Write a SQL that shows all the classes\nCreate a report that shows each student's grade in Algebra for fall 2026", None, now=WHEN)
     assert "<request>Create a report that shows each student's grade in Algebra classes for fall 2026</request>" in prompts[0]
+
+
+def test_a_casual_follow_up_in_chat_is_the_new_request(brain):
+    before = "Create a report that shows how many students do we have in student table"
+    after = before + "\nHow about a Teacher count report"
+    s = detect.Steady(stable_needed=1, min_chars=10)
+    s.feed(before)
+    assert s.feed(after) == after and s.fresh == "How about a Teacher count report"
+    prompts = []
+    brain.check = lambda p, i: prompts.append(p) or json.dumps({"request": True, "kind": "sql", "request_text": "A report with the number of teachers"})
+    r = handle(brain, after, None, now=WHEN, fresh=s.fresh)
+    assert r["result"] == "drafted" and "<new>How about a Teacher count report</new>" in prompts[0]
+    assert detect.guess("How about a Teacher count report") == "sql"
