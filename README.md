@@ -16,12 +16,13 @@ python3.12 scripts/setup.py --test                      # virtual environment, d
 cd terraform/clientrequest && terraform init -backend-config=backend.s3.tfbackend && terraform apply && cd ../..   # once (work2)
 python3 scripts/create-key.py                           # once: the Bedrock-only key, saved as AWS profile clientrequest
 .venv/bin/python scripts/start-watch.py --check         # can it see the meeting window, read text, call Bedrock?
+.venv/bin/python scripts/start-watch.py --follow        # start watching and show each request as it is drafted (in Kiro's terminal)
 .venv/bin/python scripts/start-watch.py                 # start watching (background); --stop, --status, --foreground
 .venv/bin/python scripts/start-watch.py --once shot.png # draft from one screenshot, without a meeting
 ```
 Run Terraform with `env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY`. The first time, allow Screen Recording for the app you start it
 from: System Settings, Privacy & Security, Screen Recording, turn on Terminal (or VS Code or Kiro), then quit and reopen that app.
-Every draft also adds one line to `Output/requests.log` (`SQL: <time> <file>: <request>`); follow it with `tail -f Output/requests.log`.
+Every draft also adds one line to `Output/requests.log` (`SQL: <time> <file>: <request>`); `--follow` shows it live, and each new draft opens in Kiro (`open_with` in `config.json`).
 Log: `~/Library/Logs/clientrequest.log`. Start over: delete `Output/History`, the three files in `Output/`, and `.clientrequest/`.
 
 ## How it works

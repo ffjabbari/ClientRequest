@@ -27,6 +27,12 @@ def notify(title: str, text: str) -> None:
     subprocess.run(["/usr/bin/osascript", "-e", f"display notification {json.dumps(text)} with title {json.dumps(title)}"], check=False, capture_output=True)  # noqa: S603
 
 
+def open_in_editor(editor: str, path: Path) -> None:
+    """Show the new draft at once in the editor window that already has the repo open (Kiro or VS Code)."""
+    if editor and Path(editor).exists():
+        subprocess.run([editor, "--reuse-window", str(ROOT), str(path)], check=False, capture_output=True, timeout=20)  # noqa: S603
+
+
 def load_config(path: Path = ROOT / "config.json") -> dict:
     return json.loads(path.read_text())
 
@@ -114,6 +120,7 @@ def run(cfg: dict, once_image: Path | None = None) -> int:  # noqa: C901 - the l
                             log(f"{win['app']}: {r}")
                         if r["result"] == "drafted":
                             notify("ClientRequest", f"New {r['kind'].upper()} draft ({r['version']}): {r['title']}")
+                            open_in_editor(cfg.get("open_with", ""), Path(r["file"]))
             except KeyboardInterrupt:
                 break
             except Exception as exc:  # noqa: BLE001 - one bad frame or a network blip must not stop the watcher

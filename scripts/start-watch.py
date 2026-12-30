@@ -6,6 +6,8 @@
   .venv/bin/python scripts/start-watch.py --check      can it see the meeting window, read text, and call Bedrock?
   .venv/bin/python scripts/start-watch.py --foreground watch in this terminal (Ctrl-C stops)
   .venv/bin/python scripts/start-watch.py --once FILE.png   draft from one screenshot (for trying it without a meeting)
+  .venv/bin/python scripts/start-watch.py --follow     start watching if needed, then show each request here as it is drafted:
+                                                       SQL: <time> <file>: <request>   (Ctrl-C stops showing; the watcher keeps going)
 """
 from __future__ import annotations
 import os
@@ -53,6 +55,26 @@ def check(cfg: dict) -> int:
 
 def main(argv: list[str]) -> int:
     cfg = watch.load_config()
+    if "--follow" in argv:
+        if not running():
+            main([])
+        feed = ROOT / cfg["output_dir"] / "requests.log"
+        feed.touch()
+        print(f"Showing new requests (watcher pid {running()}). Type a request in the meeting; Ctrl-C stops showing.", flush=True)
+        with feed.open() as f:
+            f.seek(0, 2)
+            try:
+                while True:
+                    line = f.readline()
+                    if line:
+                        print(line.rstrip(), flush=True)
+                    else:
+                        if not running():
+                            print("(the watcher stopped)")
+                            return 0
+                        time.sleep(1)
+            except KeyboardInterrupt:
+                return 0
     if "--check" in argv:
         return check(cfg)
     if "--once" in argv:
