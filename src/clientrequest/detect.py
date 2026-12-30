@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 KINDS = {
-    "sql": ["sql", "query", "select ", "join", "table", "tables", "database", "schema", "group by", "where clause"],
+    "sql": ["sql", "sal", "query", "report", "select ", "join", "table", "tables", "database", "schema", "group by", "where clause"],
     "program": ["program", "python", "script", "function", "class ", "api", "endpoint", "algorithm", "code that", "write code"],
     "react": ["react", " ui", "user interface", "screen", "page", "component", "form", "dashboard", "front end", "frontend", "web app"],
 }
