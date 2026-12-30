@@ -57,4 +57,11 @@ class Steady:
 
 def seen_before(request: str, previous: list[str], ratio: float) -> bool:
     """True when this request was already drafted (same words, give or take what the text reader got wrong)."""
-    return any(similar(request, p) >= ratio for p in previous)
+    new = norm(request)
+    for p in previous:
+        old = norm(p)
+        if len(new) > len(old) + 5 and similar(new[: len(old)], old) >= 0.9:
+            continue  # the same request, now finished (an earlier read caught it half-typed): draft it
+        if similar(request, p) >= ratio:
+            return True
+    return False

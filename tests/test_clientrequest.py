@@ -146,3 +146,9 @@ def test_code_sent_with_written_out_line_breaks_is_repaired(brain):
     prog = (brain.out / "PROGRAM.py").read_text()
     assert 'def main() -> None:\n    print("ok")' in prog
     compile(prog, "PROGRAM.py", "exec")
+
+
+def test_a_finished_request_is_drafted_after_a_half_typed_one():
+    old = ["Write a SQL that shows all the Classes in the U"]
+    assert not detect.seen_before("Write a SQL that shows all the Classes in the University table for Fall 2027", old, 0.85)
+    assert detect.seen_before("Write a SQL that shows all the Classes in the U.", old, 0.85)
