@@ -90,6 +90,20 @@
         "app": "Microsoft Word",
         "title": ""
       }
+    ],
+    "captions": [
+      {
+        "app": "*",
+        "title": "Live Captions"
+      },
+      {
+        "app": "Live Captions",
+        "title": ""
+      },
+      {
+        "app": "LiveCaptions",
+        "title": ""
+      }
     ]
   },
   "_sources": "windows watched for each input (meet, notes, doc); the data input is DailyNotes notes labeled notes_label",

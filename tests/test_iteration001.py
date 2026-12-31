@@ -301,13 +301,12 @@ def test_only_o_writes_an_answer(eng, tmp_path, monkeypatch):
     monkeypatch.setattr(engine, "STATE", tmp_path)
     prompts = []
     eng.brain.write = answer_model(prompts)
-    eng.steady["meet"].fresh = "How would you design the medallion layers?"
-    eng.screen("meet", "Client: How would you design the medallion layers?", None)
+    eng.live("meet", "Mute Camera Leave call")  # the first look is the starting point
+    eng.live("meet", "Mute Camera Leave call\nHow would you design the medallion layers?")
     assert eng.question["text"] == "How would you design the medallion layers?"
     eng.command("ask-n", "")
     assert eng.question is None and not list(eng.brain.out.glob("A*")) and any("I stay out" in s for s in eng.said)
-    eng.steady["meet"].fresh = "Can you explain how Unity Catalog controls access?"
-    eng.screen("meet", "Can you explain how Unity Catalog controls access?", None)
+    eng.live("meet", "Mute Camera Leave call\nCan you explain how Unity Catalog controls access?")
     eng.command("ask-o", "")
     f = eng.brain.out / "A001" / "a001.md"
     md = f.read_text()
@@ -362,3 +361,48 @@ def test_o_with_first_words_picks_the_question(eng, tmp_path, monkeypatch):
 def test_o_with_no_question_says_so(eng):
     eng.command("ask-o", "")
     assert any(s.startswith("SKIPPED: no question seen yet") for s in eng.said)
+
+
+
+def test_a_caption_line_that_grows_replaces_itself():
+    from clientrequest import captions
+    r = captions.Reader()
+    assert r.update("Mute Camera Leave call") == []
+    assert r.update("Mute Camera\nHow would you design") == [("How would you design", False)]
+    assert r.update("Mute Camera\nHow would you design the medallion layers?") == [("How would you design the medallion layers?", True)]
+    assert r.update("Mute Camera\nHow would you design the medallion layers?") == []
+    assert r.update("Mute Camera\nFred Jabbari: bronze is the raw data as it lands") == [("Fred Jabbari: bronze is the raw data as it lands", False)]
+    assert captions.speech_lines("11:05 PM\n(3364) YouTube | Pickleball\nok\nSend a message\nthe data lands in bronze") == ["the data lands in bronze"]
+
+
+def test_captions_build_the_conversation_and_y_then_o_uses_it(eng, tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "STATE", tmp_path)
+    prompts = []
+    eng.brain.write = answer_model(prompts)
+    looks = []
+    eng.look = lambda: looks.append(1)
+    eng.live("captions", "Live Captions")
+    eng.live("captions", "Live Captions\nwhat would the gold layer hold for billing")
+    eng.live("captions", "Live Captions\nwhat would the gold layer hold for billing every month?")
+    assert eng.question["text"] == "what would the gold layer hold for billing every month?"
+    eng.command("ask-y", "")
+    eng.live("captions", "Live Captions\nthe gold layer holds daily usage per customer")
+    eng.live("captions", "Live Captions\nthe gold layer holds daily usage per customer and the bill totals")
+    eng.command("ask-o", "")
+    p = prompts[-1]
+    assert "<question>what would the gold layer hold for billing every month?</question>" in p
+    assert "daily usage per customer and the bill totals" in p and p.count("daily usage per customer") == 1  # grown, not repeated
+    assert len(looks) == 2  # a fresh look on :y and on :o
+
+
+def test_speech_in_the_room_is_never_a_command(eng):
+    eng.live("captions", "Live Captions")
+    eng.live("captions", "Live Captions\n. auto and then dot sql please")
+    assert eng.state.mode == "manual"
+
+
+def test_captions_can_be_switched_off(eng):
+    eng.command("@", "meet notes")
+    eng.live("captions", "x y z")
+    eng.live("captions", "x y z\nhow do we bill the customers monthly?")
+    assert eng.question is None

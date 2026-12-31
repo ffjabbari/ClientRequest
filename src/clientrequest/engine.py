@@ -12,13 +12,15 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from clientrequest import commands, detect, rules as R
+from clientrequest import captions as C, commands, detect, rules as R
 from clientrequest.watch import STATE, Brain, event, handle, log, notify, open_in_editor
 
 COMMANDS_FILE = STATE / "commands.jsonl"   # lines the terminal and the UI send: {"line": ". sql", "from": "terminal"}
 STATE_FILE = STATE / "state.json"          # what the session is doing, for the UI
 SCREEN_SOURCES = ("meet", "notes", "doc")
-NAMES = {"meet": "meeting", "notes": "DailyNotes", "doc": "document", "data": "notes labeled ClientRequest", "terminal": "terminal", "ui": "UI"}
+LIVE_SOURCES = ("meet", "captions")  # read every snapshot as a conversation (captions roll while people talk)
+NAMES = {"meet": "meeting", "notes": "DailyNotes", "doc": "document", "data": "notes labeled ClientRequest", "captions": "Live Captions",
+         "terminal": "terminal", "ui": "UI"}
 
 
 class Engine:
@@ -33,6 +35,8 @@ class Engine:
         self.heard: list[tuple[str, str]] = []  # (source, line) of new text since the session started: what was said or typed
         self.question: dict | None = None       # the latest question seen, for :o
         self.listening: dict | None = None      # after :y or :m: Fred is answering; :o writes
+        self.readers = {s: C.Reader() for s in LIVE_SOURCES}
+        self.look = None                        # () -> None: a fresh look at the live windows (set by run), used by :n :o :y :m
         self.cmd_pos = COMMANDS_FILE.stat().st_size if COMMANDS_FILE.exists() else 0
         self.reloaded = time.monotonic()
         self.save_state()
@@ -59,8 +63,6 @@ class Engine:
             msg, author = detect.chat_message(text, self.cfg.get("my_names", []))
             if msg and msg != self.chat_seen:  # a new chat message: that is the request (or a command)
                 self.chat_seen = msg
-                if not first and not commands.parse(msg):
-                    self.hear(source, msg, text)
                 cmds, rest = commands.commands_in(msg)
                 if cmds and author and author.lower() not in {n.lower() for n in self.cfg.get("my_names", [])} | {"you"}:
                     event("SKIPPED", f"a command from {author} was ignored (only Fred's commands count): {msg[:80]}", every=0)
@@ -74,7 +76,8 @@ class Engine:
         cmds, rest = commands.commands_in(fresh)
         if first:
             return  # the first look sees everything as new: it only sets the starting point
-        self.hear(source, rest, text)
+        if source not in LIVE_SOURCES:  # the meeting is heard continuously by live(); notes and documents are heard here
+            self.hear(source, rest, text)
         if rest.strip():
             self.candidate(source, text, image, fresh=rest)
         if source == "meet":
@@ -148,6 +151,21 @@ class Engine:
         self.save_state()
         return r
 
+    # ---------- the conversation, read continuously (iteration.002) ----------
+    def live(self, source: str, text: str) -> None:
+        """Every snapshot of the meeting or Live Captions: new caption and chat lines, in order; a growing caption line replaces the last."""
+        if source not in self.state.sources:
+            return
+        for line, grows in self.readers[source].update(text):
+            if grows and self.heard and self.heard[-1][0] == source:
+                self.heard[-1] = (source, line)
+            else:
+                self.heard = (self.heard + [(source, line)])[-400:]
+            if detect.looks_like_question(line) and not self.listening:
+                self.question = {"text": line, "source": source, "context": text[-5000:], "at": datetime.now().isoformat(timespec="seconds")}
+            if source == "captions":  # speech in the room: a possible request (manual: PENDING), never a command
+                self.candidate(source, text, None, fresh=line)
+
     # ---------- questions and answers (:n :o :y :m) ----------
     def hear(self, source: str, new_text: str, screen: str) -> None:
         """Remember new text (the conversation) and the latest question in it."""
@@ -162,6 +180,11 @@ class Engine:
             self.save_state()
 
     def ask(self, mode: str, anchor: str = "") -> dict | None:
+        if self.look:
+            try:
+                self.look()  # what was just said: read the live windows now, not at the next pause
+            except Exception as exc:  # noqa: BLE001
+                log(f"fresh look failed: {exc}")
         q = self.question
         if anchor:
             block = detect.find_block((self.last_seen or {}).get("text", ""), anchor) if self.last_seen else None
@@ -371,7 +394,17 @@ def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in 
                                  cfg.get("notes_label", "clientrequest"))
     stop = {"now": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
-    event("OK", f"watching started (mode {eng.state.mode}; inputs: meeting, DailyNotes, documents, notes labeled ClientRequest)", alert=True, every=0)
+    live_shot = Path(tempfile.mkdtemp()) / "live.png"
+
+    def look() -> None:
+        wins_now = capture.windows()
+        for src in LIVE_SOURCES:
+            w = capture.pick(wins_now, cfg["sources"].get(src, []), min_area=20_000 if src == "captions" else 200_000)
+            if w and capture.snapshot(w["id"], live_shot):
+                eng.live(src, capture.read_text(live_shot))
+    eng.look = look
+    event("OK", f"watching started (mode {eng.state.mode}; inputs: meeting and its captions, DailyNotes, documents, notes labeled ClientRequest, "
+                "Live Captions)", alert=True, every=0)
     windows_seen: dict[str, str | None] = {s: None for s in SCREEN_SOURCES}
     missing_since, failures = None, 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -401,9 +434,20 @@ def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in 
                     if not capture.snapshot(win["id"], shot):
                         continue
                     first = not eng.steady[src].acted
-                    text = eng.steady[src].feed(capture.read_text(shot))
+                    raw = capture.read_text(shot)
+                    if src in LIVE_SOURCES:
+                        eng.live(src, raw)  # captions and chat, every snapshot
+                    text = eng.steady[src].feed(raw)
                     if text:
                         eng.screen(src, text, shot.read_bytes(), first=first)
+                if "captions" in eng.state.sources:
+                    cw = capture.pick(wins, cfg["sources"].get("captions", []), min_area=20_000)
+                    if windows_seen.get("captions") != (cw or {}).get("title", None if not cw else ""):
+                        windows_seen["captions"] = (cw or {}).get("title") if cw else None
+                        if cw:
+                            event("OK", f"reading Live Captions: {cw['app']} - {cw['title'][:40]}", every=0)
+                    if cw and capture.snapshot(cw["id"], shot):
+                        eng.live("captions", capture.read_text(shot))
                 if "data" in eng.state.sources:
                     eng.notes(notes.changes())
                 if eng.notes_out:

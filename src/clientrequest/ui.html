@@ -86,7 +86,7 @@ function render(s) {
   S = s
   $('sub').textContent = `mode ${s.mode || '?'} · updated ${s.updated || 'not yet (start a session)'}`
   $('m-manual').className = s.mode === 'manual' ? 'on' : 'ghost'; $('m-auto').className = s.mode === 'auto' ? 'on' : 'ghost'
-  const all = ['meet', 'notes', 'doc', 'data'], names = { meet: 'Meeting', notes: 'DailyNotes', doc: 'Docs / Word', data: 'Notes labeled ClientRequest' }
+  const all = ['meet', 'notes', 'doc', 'data', 'captions'], names = { meet: 'Meeting', notes: 'DailyNotes', doc: 'Docs / Word', data: 'Notes labeled ClientRequest', captions: 'Live Captions (room)' }
   $('sources').innerHTML = all.map((x) => `<label><input type="checkbox" data-s="${x}" ${(s.sources || all).includes(x) ? 'checked' : ''}> ${names[x]}</label>`).join(' ')
   $('sess').textContent = `Session rules: ${(s.session_rules || []).join(', ') || 'none'} · instructions: ${(s.instructions || []).join(' | ') || 'none'}`
   $('pending').innerHTML = s.pending ? `<div class="pending"><b>Waiting to draft</b> (${esc(s.pending.source)}): ${esc(s.pending.words)}<div class="row" style="margin-top:6px">
@@ -106,6 +106,7 @@ function render(s) {
     $('r-does').value = 'instruct'; fields()
   }
 }
+function all_count() { return document.querySelectorAll('[data-s]').length }
 function fields() {
   const d = $('r-does').value
   $('r-kind').hidden = d !== 'draft'; $('r-mode').hidden = d !== 'when'; $('r-text').hidden = d !== 'instruct'; $('r-applies').hidden = d !== 'instruct'; $('r-items').hidden = d !== 'list'
@@ -120,7 +121,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target
   if (t.dataset.d) api('POST', '/api/default', { name: t.dataset.d, on: t.checked }).then(load).catch(oops)
-  if (t.dataset.s) { const on = [...document.querySelectorAll('[data-s]')].filter((x) => x.checked).map((x) => x.dataset.s); send(on.length === 4 ? '@@' : `@ ${on.join(' ')}`) }
+  if (t.dataset.s) { const on = [...document.querySelectorAll('[data-s]')].filter((x) => x.checked).map((x) => x.dataset.s); send(on.length === all_count() ? '@@' : `@ ${on.join(' ')}`) }
   if (t.id === 'r-does') fields()
 })
 $('m-manual').onclick = () => send('. manual'); $('m-auto').onclick = () => send('. auto'); $('allsrc').onclick = () => send('@@')

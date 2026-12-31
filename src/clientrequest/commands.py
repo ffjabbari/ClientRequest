@@ -34,8 +34,9 @@ NOTE_CMD = re.compile(r"^\s*(?:\.\.\.|:)\s*(note|doc)\b\s*:?\s*(.*?)\s*$", re.I)
 BARE_NOTE = re.compile(r"^\s*(note|doc)\b\s*:?\s+(\S.*?)\s*$", re.I)
 EXPLAIN = re.compile(r"^\s*(\.\.\.|:)(?!\.)\s*(.*?)\s*$")  # "..." or ":" with or without a space before the words
 SOURCES = {"meet": "meet", "meeting": "meet", "chat": "meet", "zoom": "meet", "teams": "meet", "notes": "notes", "note": "notes",
-           "dailynotes": "notes", "doc": "doc", "docs": "doc", "document": "doc", "word": "doc", "google": "doc", "data": "data", "label": "data"}
-ALL_SOURCES = ("meet", "notes", "doc", "data")
+           "dailynotes": "notes", "doc": "doc", "docs": "doc", "document": "doc", "word": "doc", "google": "doc", "data": "data", "label": "data",
+           "captions": "captions", "caption": "captions", "cc": "captions", "live": "captions", "room": "captions"}
+ALL_SOURCES = ("meet", "notes", "doc", "data", "captions")
 
 
 def parse(line: str, bare: bool = False) -> tuple[str, str] | None:
@@ -117,10 +118,10 @@ def run(prefix: str, arg: str, st: State, rules: dict, store) -> dict:
     if prefix in ("@", "@@"):
         if prefix == "@@" or not arg:
             st.sources = list(ALL_SOURCES)
-            return {"say": "watching every input: meeting chat, DailyNotes, documents, and notes labeled ClientRequest"}
+            return {"say": "watching every input: meeting chat and captions, DailyNotes, documents, notes labeled ClientRequest, and Live Captions"}
         wanted = [SOURCES[w] for w in re.findall(r"[a-z]+", arg.lower()) if w in SOURCES]
         if not wanted:
-            return {"say": f"unknown input {arg!r}: use meet, notes, doc or data"}
+            return {"say": f"unknown input {arg!r}: use meet, notes, doc, data or captions"}
         st.sources = list(dict.fromkeys(wanted))
         return {"say": f"watching only: {', '.join(st.sources)}"}
     if prefix.startswith("ask-"):

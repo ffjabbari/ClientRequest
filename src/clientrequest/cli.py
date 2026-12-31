@@ -165,14 +165,17 @@ def check(cfg: dict) -> int:
     from clientrequest import capture
     print(f"screen permission for this program: {'yes' if capture.allowed() else 'no (the session asks for it)'}")
     wins = capture.windows()
-    for src in ("meet", "notes", "doc"):
-        win = capture.pick(wins, cfg["sources"][src])
+    for src in ("meet", "notes", "doc", "captions"):
+        win = capture.pick(wins, cfg["sources"][src], min_area=20_000 if src == "captions" else 200_000)
         print(f"{src} window: {win['app'] + ' - ' + win['title'][:60] if win else 'none open now'}")
         if win and src == "meet":
             with tempfile.TemporaryDirectory() as tmp:
                 p = Path(tmp) / "t.png"
                 ok = capture.snapshot(win["id"], p)
                 print(f"  snapshot: {'ok' if ok else 'failed'}" + (f"; text read: {len(capture.read_text(p))} characters" if ok else ""))
+    caps = [w for w in wins if "caption" in (w["app"] + " " + w["title"]).lower()]
+    if caps:
+        print("windows with 'caption' in their name: " + "; ".join(f"{w['app']} - {w['title']} ({w['area']} px)" for w in caps))
     bedrock_ok(cfg)
     print(f"rules: {', '.join(sorted(store(cfg).load()))}")
     return 0
