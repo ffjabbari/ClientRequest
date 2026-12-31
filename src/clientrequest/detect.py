@@ -69,6 +69,13 @@ def new_lines(before: str, after: str) -> str:
     return "\n".join(x for x in after.splitlines() if norm(x) and norm(x) not in old)
 
 
+MISREADS = {"sal": "sql", "sgl": "sql", "sq1": "sql", "reaci": "react", "pythen": "python"}  # what the screen reader gets wrong
+
+
+def words(text: str) -> list[str]:
+    return [MISREADS.get(w, w) for w in re.findall(r"[a-z0-9']+", text.lower())]
+
+
 def seen_before(request: str, previous: list[str], ratio: float) -> bool:
     """True when this request was already drafted (same words, give or take what the text reader got wrong)."""
     new = norm(request)
@@ -76,6 +83,9 @@ def seen_before(request: str, previous: list[str], ratio: float) -> bool:
         old = norm(p)
         if len(new) > len(old) + 5 and similar(new[: len(old)], old) >= 0.9:
             continue  # the same request, now finished (an earlier read caught it half-typed): draft it
-        if similar(request, p) >= ratio:
+        # the same request read again: the same words (after fixing misreads), or letter for letter almost the same.
+        # A changed word ("show" -> "count") is a new request.
+        if words(request) == words(p) or (similar(request, p) >= ratio and len(words(request)) == len(words(p))
+                                          and sum(x != y for x, y in zip(words(request), words(p), strict=True)) == 0):
             return True
     return False

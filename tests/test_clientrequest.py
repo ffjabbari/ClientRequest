@@ -31,7 +31,7 @@ SQL = "```sql\nSELECT s.name\nFROM Student s\nJOIN Enrollment e ON e.student_id 
 
 @pytest.fixture
 def brain(tmp_path):
-    return Brain(tmp_path / "Output", fake_check("sql", "Names of all students enrolled in classes for fall 2027"), fake_draft(SQL), 0.85, tmp_path / "state.json")
+    return Brain(tmp_path / "Output", fake_check("sql", "Names of all students enrolled in classes for fall 2027"), fake_draft(SQL), 0.97, tmp_path / "state.json")
 
 
 def test_a_sql_request_becomes_v001_and_the_latest_sql_file(brain):
@@ -50,7 +50,7 @@ def test_a_sql_request_becomes_v001_and_the_latest_sql_file(brain):
 def test_the_same_request_is_not_drafted_twice_even_after_a_restart(brain, tmp_path):
     handle(brain, SQL_SCREEN, None, now=WHEN)
     assert handle(brain, SQL_SCREEN, None, now=WHEN)["result"] == "already drafted"
-    again = Brain(brain.out, brain.check, brain.write, 0.85, tmp_path / "state.json")  # a new watcher remembers
+    again = Brain(brain.out, brain.check, brain.write, 0.97, tmp_path / "state.json")  # a new watcher remembers
     assert handle(again, SQL_SCREEN + " ", None, now=WHEN)["result"] == "already drafted"
     assert [p.name for p in (brain.out / "History").iterdir()] == ["V001"]
 
@@ -179,3 +179,11 @@ def test_a_short_request_without_a_verb_counts():
     assert detect.guess("sql student's last name") == "sql"
     assert detect.guess("react teacher list") == "react" and detect.guess("python csv totals") == "program"
     assert detect.guess("Fred Jabbari 12:58 PM") is None
+
+
+def test_a_request_with_one_word_changed_is_new_but_a_misread_is_not():
+    old = ["write a sal to show all university students"]
+    assert not detect.seen_before("write a sql to count all university students", old, 0.97)
+    assert detect.seen_before("write a sql to show all university students", old, 0.97)      # "sal" was a misread of "sql"
+    assert detect.seen_before("Write a SQL to show all university students.", old, 0.97)    # case and punctuation
+    assert not detect.seen_before("How about a university count report", ["How about a Teacher count report"], 0.97)
