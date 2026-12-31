@@ -114,6 +114,16 @@ def looks_like_request(text: str) -> bool:
     return bool(guess(text)) or (len(t.split()) >= 4 and any(f" {v} " in t for v in VERBS))
 
 
+QUESTION_START = ("what", "how", "why", "when", "where", "who", "which", "can ", "could ", "would ", "should ", "do ", "does ", "did ",
+                  "is ", "are ", "will ", "have ", "has ", "tell me", "explain")
+
+
+def looks_like_question(text: str) -> bool:
+    """A question someone asked: it ends with a question mark, or starts like one (what, how, can you, explain...), in four words or more."""
+    t = norm(text)
+    return len(t.split()) >= 3 and (t.rstrip().endswith("?") or (len(t.split()) >= 4 and t.startswith(QUESTION_START)))
+
+
 def find_block(text: str, start: str, max_lines: int = 12) -> str | None:
     """The part of the screen that starts with these letters ("sta" finds "Start with a list of..."): that line and the lines after it, up to
     a chat time stamp, the chat's message box, or max_lines. None if no line starts that way (then the words are a hint, not an anchor)."""

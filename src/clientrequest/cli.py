@@ -112,6 +112,8 @@ def session(cfg: dict) -> int:
         watch.notify("ClientRequest: problem", "Session not started: see the terminal")
         return 1
     drafts, events = Tail(ROOT / cfg["output_dir"] / "requests.log"), Tail(watch.EVENTS)
+    watch.STATE.mkdir(exist_ok=True)
+    (watch.STATE / "session.json").write_text(datetime.now().isoformat(timespec="seconds"))  # one answers folder (Annn) per session
     stop_other()
     service.start()  # macOS keeps the watcher running (and restarts it) until the session ends
     say("OK", "watcher started as a background service. Type commands here (. help), or use the UI. Ctrl-C ends the session")
@@ -199,7 +201,7 @@ def next_lines(cfg: dict, seconds: int) -> int:
                 with f.open() as fh:
                     fh.seek(pos[k])
                     new = fh.read().splitlines()
-                out += [x for x in new if x.strip() and (k == "feed" or x.startswith(("PROBLEM", "SKIPPED", "RULE", "PENDING", "NOTE", "DOC")))]
+                out += [x for x in new if x.strip() and (k == "feed" or x.startswith(("PROBLEM", "SKIPPED", "RULE", "PENDING", "NOTE", "DOC", "ANSWER")))]
                 pos[k] = size
         posf.write_text(json.dumps(pos))
         if out:

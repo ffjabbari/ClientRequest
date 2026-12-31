@@ -30,6 +30,9 @@ class Engine:
         self.steady = {s: detect.Steady(cfg["stable_snapshots"], cfg["min_text_chars"]) for s in SCREEN_SOURCES}
         self.chat_seen: str | None = None
         self.last_seen: dict | None = None  # the latest screen of any input, for "..." and ":"
+        self.heard: list[tuple[str, str]] = []  # (source, line) of new text since the session started: what was said or typed
+        self.question: dict | None = None       # the latest question seen, for :o
+        self.listening: dict | None = None      # after :y or :m: Fred is answering; :o writes
         self.cmd_pos = COMMANDS_FILE.stat().st_size if COMMANDS_FILE.exists() else 0
         self.reloaded = time.monotonic()
         self.save_state()
@@ -56,6 +59,8 @@ class Engine:
             msg, author = detect.chat_message(text, self.cfg.get("my_names", []))
             if msg and msg != self.chat_seen:  # a new chat message: that is the request (or a command)
                 self.chat_seen = msg
+                if not first and not commands.parse(msg):
+                    self.hear(source, msg, text)
                 cmds, rest = commands.commands_in(msg)
                 if cmds and author and author.lower() not in {n.lower() for n in self.cfg.get("my_names", [])} | {"you"}:
                     event("SKIPPED", f"a command from {author} was ignored (only Fred's commands count): {msg[:80]}", every=0)
@@ -69,6 +74,7 @@ class Engine:
         cmds, rest = commands.commands_in(fresh)
         if first:
             return  # the first look sees everything as new: it only sets the starting point
+        self.hear(source, rest, text)
         if rest.strip():
             self.candidate(source, text, image, fresh=rest)
         if source == "meet":
@@ -79,6 +85,7 @@ class Engine:
     def notes(self, changes: list[dict]) -> None:
         for ch in changes:
             self.last_seen = {"source": "data", "text": ch["text"], "image": None}
+            self.hear("data", commands.commands_in(ch["new"])[1], ch["text"])
             cmds, rest = commands.commands_in(ch["new"])
             if rest.strip():
                 self.candidate("data", ch["text"], None, fresh=rest)
@@ -112,6 +119,8 @@ class Engine:
             self.explain(res["explain"])
         if "note" in res:
             self.write_note(**res["note"])
+        if "ask" in res:
+            self.ask(**res["ask"])
         self.save_state()
         return res
 
@@ -138,6 +147,77 @@ class Engine:
             event("SKIPPED", "couldn't tell what kind of request this is: type . sql, . program or . react", alert=True, every=0)
         self.save_state()
         return r
+
+    # ---------- questions and answers (:n :o :y :m) ----------
+    def hear(self, source: str, new_text: str, screen: str) -> None:
+        """Remember new text (the conversation) and the latest question in it."""
+        lines = [x.strip() for x in (new_text or "").splitlines() if x.strip()]
+        if not lines:
+            return
+        self.heard = (self.heard + [(source, x) for x in lines])[-400:]
+        whole = " ".join(lines)
+        found = whole if detect.looks_like_question(whole) and len(whole) < 600 else next((x for x in reversed(lines) if detect.looks_like_question(x)), None)
+        if found and not self.listening:
+            self.question = {"text": found, "source": source, "context": screen[-5000:], "at": datetime.now().isoformat(timespec="seconds")}
+            self.save_state()
+
+    def ask(self, mode: str, anchor: str = "") -> dict | None:
+        q = self.question
+        if anchor:
+            block = detect.find_block((self.last_seen or {}).get("text", ""), anchor) if self.last_seen else None
+            q = {"text": block or anchor, "source": (self.last_seen or {}).get("source", "terminal"), "context": (self.last_seen or {}).get("text", "")}
+        if mode == "o" and self.listening:
+            q = q if anchor else self.listening["question"]
+        if not q:
+            event("SKIPPED", "no question seen yet: type :o and the first words of the question (:o how do you...)", every=0)
+            return None
+        if mode == "n":
+            event("ANSWER", f"you answer this one; I stay out: {q['text'][:120]}", every=0)
+            self.question, self.listening = None, None
+            self.save_state()
+            return None
+        if mode in ("y", "m"):
+            self.listening = {"mode": mode, "question": q, "since": len(self.heard)}
+            event("ANSWER", f"listening to your answer ({'full answer' if mode == 'y' else 'comments'} on :o): {q['text'][:120]}", every=0)
+            self.save_state()
+            return None
+        how, said = "o", ""
+        if self.listening:
+            how = self.listening["mode"]
+            said = "\n".join(x for _, x in self.heard[self.listening["since"]:] if x.strip() and x.strip() != q["text"].strip())
+        return self._answer(q, how, said)
+
+    def _answer(self, q: dict, how: str, said: str) -> dict | None:
+        from clientrequest import answers
+        try:
+            a = answers.ask(q["text"], q.get("context", ""), said, how, self.brain.write)
+        except Exception as exc:  # noqa: BLE001
+            event("PROBLEM", f"couldn't write the answer: {str(exc)[:120]}", alert=True, every=0)
+            return None
+        folder = answers.conversation(self.brain.out, self._conversation_folder())
+        self._conversation_folder(folder.name)
+        now = datetime.now()
+        path = answers.save(folder, answers.render(answers.next_number(folder), folder.name, q["text"], a, how, said, now))
+        answers.feed(self.brain.out, now, path, q["text"])
+        self.alert("ClientRequest", f"Answer written ({folder.name}/{path.name}): {a['title']}")
+        if self.opener:
+            self.opener(path)
+        self.question, self.listening = None, None
+        self.save_state()
+        return {"result": "answered", "file": str(path), "title": a["title"]}
+
+    def _conversation_folder(self, set_to: str | None = None) -> str | None:
+        """One Annn folder per session (kept across watcher restarts in the same session)."""
+        conv, sess = STATE / "conversation.json", STATE / "session.json"
+        session = sess.read_text().strip() if sess.exists() else "none"
+        if set_to:
+            conv.write_text(json.dumps({"session": session, "folder": set_to}))
+            return set_to
+        if conv.exists():
+            c = json.loads(conv.read_text())
+            if c.get("session") == session and (self.brain.out / c.get("folder", "")).is_dir():
+                return c["folder"]
+        return None
 
     def write_note(self, text: str, doc: bool = False) -> dict | None:
         """:note / :doc: DailyNotes writes the note (label from-clientrequest); for :doc, DailyDocuments writes a Google Doc with the same
@@ -205,7 +285,11 @@ class Engine:
     def _draft(self, source, text, image, fresh, chat, force, kind=None, defaults_only=False, extra=None) -> dict:
         def instr(k):
             return commands.instructions_for(k, self.state, self.rules, defaults_only) + list(extra or [])
-        r = handle(self.brain, text, image, force=force, fresh=fresh, chat=chat, kind=kind, instructions=instr, source=source)
+        try:
+            r = handle(self.brain, text, image, force=force, fresh=fresh, chat=chat, kind=kind, instructions=instr, source=source)
+        except ValueError as exc:  # the model returned nothing usable: say so, keep the request waiting
+            event("PROBLEM", f"the draft failed: {str(exc)[:120]}; try again with . or . sql / . program / . react", alert=True, every=0)
+            return {"result": "failed"}
         log(f"{source}: {r}")
         if r["result"] == "drafted":
             self.alert("ClientRequest", f"New {r['kind'].upper()} draft ({r['version']}): {r['title']}")
@@ -242,7 +326,8 @@ class Engine:
     def save_state(self) -> None:
         STATE.mkdir(parents=True, exist_ok=True)
         tmp = STATE_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps({**self.state.as_dict(), "rules": self.rules, "defaults": R.expand(["default"], self.rules),
+        tmp.write_text(json.dumps({**self.state.as_dict(), "question": (self.question or {}).get("text"),
+                                   "listening": (self.listening or {}).get("mode"), "rules": self.rules, "defaults": R.expand(["default"], self.rules),
                                    "updated": datetime.now().isoformat(timespec="seconds")}, indent=1))
         tmp.replace(STATE_FILE)
 

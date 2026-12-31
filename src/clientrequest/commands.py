@@ -16,6 +16,11 @@ the meeting chat (Fred's own messages only), a DailyNotes note, a Google Doc or 
   ...note xxx  :note: xxx    write a DailyNote with xxx (also ...Note: xxx, :Note xxx; any case)
   ...doc xxx   :doc: xxx     write a DailyNote and a Google Doc with the same content, each linked to the other
   note xxx / doc xxx         the same, without a prefix: only in the session terminal and the UI
+  :n   (no)          the client asked a question: I answer it, you stay out (nothing is written)
+  :o   (only you)    answer it now: the answer goes to Output/Annn/annn.md (the only command that writes an answer)
+  :y   (yes, after)  I answer first, you listen; on :o, write the full answer built on what I said
+  :m   (my answer)   I answer, you listen; on :o, write comments: what's right, what to add or correct
+  :o how             answer the question on screen that starts with "how"   (:nn :nnn :o: :OO ... all the same)
 """
 from __future__ import annotations
 import re
@@ -23,6 +28,8 @@ from dataclasses import dataclass, field
 from clientrequest.rules import KINDS, NAME, RuleError, expand
 
 LINE = re.compile(r"^\s*(\.\.|@@|\.|@)(?:\s+(.*?))?\s*$")
+ASK = re.compile(r"^\s*(?::|\.\.\.)\s*(n+|o+|y+|m+)\b\s*:?\s*(.*?)\s*$", re.I)
+BARE_ASK = re.compile(r"^\s*(n+|o+|y+|m+)\s*:?\s*$", re.I)
 NOTE_CMD = re.compile(r"^\s*(?:\.\.\.|:)\s*(note|doc)\b\s*:?\s*(.*?)\s*$", re.I)
 BARE_NOTE = re.compile(r"^\s*(note|doc)\b\s*:?\s+(\S.*?)\s*$", re.I)
 EXPLAIN = re.compile(r"^\s*(\.\.\.|:)(?!\.)\s*(.*?)\s*$")  # "..." or ":" with or without a space before the words
@@ -34,6 +41,9 @@ ALL_SOURCES = ("meet", "notes", "doc", "data")
 def parse(line: str, bare: bool = False) -> tuple[str, str] | None:
     """(prefix, argument) for a command line, else None. Ordinary text (".NET", "@home") is not a command.
     bare=True (the session terminal and the UI only): "note xxx" and "doc xxx" count without a prefix."""
+    q = ASK.match(line or "") or (BARE_ASK.match(line or "") if bare else None)
+    if q:
+        return "ask-" + q.group(1)[0].lower(), (q.group(2) if q.lastindex and q.lastindex >= 2 else "") or ""
     n = NOTE_CMD.match(line or "") or (BARE_NOTE.match(line or "") if bare else None)
     if n:
         return n.group(1).lower(), n.group(2)
@@ -113,6 +123,11 @@ def run(prefix: str, arg: str, st: State, rules: dict, store) -> dict:
             return {"say": f"unknown input {arg!r}: use meet, notes, doc or data"}
         st.sources = list(dict.fromkeys(wanted))
         return {"say": f"watching only: {', '.join(st.sources)}"}
+    if prefix.startswith("ask-"):
+        mode = prefix[-1]
+        say = {"n": "you answer this one; I stay out", "o": "answering now", "y": "listening to your answer; type :o when you're done and I'll write the full answer",
+               "m": "listening to your answer; type :o when you're done and I'll write comments on it"}[mode]
+        return {"say": say + (f" (the question that starts with {arg!r})" if arg else ""), "ask": {"mode": mode, "anchor": arg}}
     if prefix in ("note", "doc"):
         what = "a DailyNote and a Google Doc, linked both ways" if prefix == "doc" else "a DailyNote"
         return {"say": f"writing {what}" + (f": {arg[:80]}" if arg else " from the request waiting"), "note": {"text": arg, "doc": prefix == "doc"}}

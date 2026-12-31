@@ -279,3 +279,86 @@ def test_a_note_command_with_no_words_uses_the_waiting_request(eng):
     eng.candidate("meet", "screen", None, chat="write a sql to list all teachers by department")
     eng.command("note", "")
     assert sent[0]["data"]["text"] == "write a sql to list all teachers by department" and sent[0]["data"]["doc"] is False
+
+
+def answer_model(prompts):
+    return lambda p, i: prompts.append(p) or json.dumps({"title": "Medallion layers", "answer": "Bronze holds raw data, silver cleaned, gold for reports.",
+                                                         "add": ["Mention Unity Catalog for access"], "unsure": ["Their exact data volumes"]})
+
+
+def test_question_commands_in_every_form():
+    for line, want in ((":n", "ask-n"), (":nn", "ask-n"), (":nnn:", "ask-n"), (":Y", "ask-y"), (":yyy", "ask-y"), (":o", "ask-o"), (":OO:", "ask-o"),
+                       (":m", "ask-m"), ("...o", "ask-o")):
+        assert commands.parse(line) == (want, ""), line
+    assert commands.parse(":o how do you") == ("ask-o", "how do you")
+    assert commands.parse("o") is None and commands.parse("o", bare=True) == ("ask-o", "")
+    assert commands.parse(":no thanks") == (":", "no thanks") and commands.parse(":note x") == ("note", "x")
+    assert detect.looks_like_question("How would you design the medallion layers?") and detect.looks_like_question("can you explain unity catalog to the team")
+    assert not detect.looks_like_question("Sounds good.") and not detect.looks_like_question("write a sql of teachers")
+
+
+def test_only_o_writes_an_answer(eng, tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "STATE", tmp_path)
+    prompts = []
+    eng.brain.write = answer_model(prompts)
+    eng.steady["meet"].fresh = "How would you design the medallion layers?"
+    eng.screen("meet", "Client: How would you design the medallion layers?", None)
+    assert eng.question["text"] == "How would you design the medallion layers?"
+    eng.command("ask-n", "")
+    assert eng.question is None and not list(eng.brain.out.glob("A*")) and any("I stay out" in s for s in eng.said)
+    eng.steady["meet"].fresh = "Can you explain how Unity Catalog controls access?"
+    eng.screen("meet", "Can you explain how Unity Catalog controls access?", None)
+    eng.command("ask-o", "")
+    f = eng.brain.out / "A001" / "a001.md"
+    md = f.read_text()
+    assert md.startswith("# A001 · Q001 · Medallion layers") and "> [!NOTE]\n> **The client asked**\n>\n> Can you explain how Unity Catalog" in md
+    assert "> [!TIP]" in md and "> [!WARNING]" in md and (eng.brain.out / "ANSWER.md").read_text() == md
+    assert "ANSWER: " in (eng.brain.out / "requests.log").read_text() and "Fred answered first" not in prompts[-1]
+
+
+def test_y_listens_to_fred_then_o_builds_on_it(eng, tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "STATE", tmp_path)
+    prompts = []
+    eng.brain.write = answer_model(prompts)
+    eng.steady["notes"].fresh = "What does a lakehouse give us over a warehouse?"
+    eng.screen("notes", "What does a lakehouse give us over a warehouse?", None)
+    eng.command("ask-y", "")
+    assert not list(eng.brain.out.glob("A*"))  # listening: nothing written yet
+    eng.steady["notes"].fresh = "Fred: one copy of the data for BI and ML, open formats, cheaper storage"
+    eng.screen("notes", "...", None)
+    eng.command("ask-o", "")
+    p = prompts[-1]
+    assert "Fred answered first" in p and "one copy of the data for BI and ML" in p
+    md = (eng.brain.out / "A001" / "a001.md").read_text()
+    assert "What Fred said" in md and "one copy of the data" in md and "Fred could also say" in md
+
+
+def test_m_writes_a_review_and_the_next_answer_is_a002(eng, tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "STATE", tmp_path)
+    (tmp_path / "session.json").write_text("s1")
+    prompts = []
+    eng.brain.write = answer_model(prompts)
+    eng.question = {"text": "Why Delta Lake?", "source": "meet", "context": ""}
+    eng.command("ask-m", "")
+    eng.hear("meet", "Fred: ACID tables on object storage", "")
+    eng.command("ask-o", "")
+    assert "Review it" in prompts[-1]
+    md = (eng.brain.out / "A001" / "a001.md").read_text()
+    assert "Review of Fred's answer" in md and "To add or correct" in md and "> [!CAUTION]" in md
+    eng.question = {"text": "And Unity Catalog?", "source": "meet", "context": ""}
+    eng.command("ask-o", "")
+    assert (eng.brain.out / "A001" / "a002.md").exists()
+
+
+def test_o_with_first_words_picks_the_question(eng, tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "STATE", tmp_path)
+    prompts = []
+    eng.brain.write = answer_model(prompts)
+    eng.screen("notes", "Agenda\nHow do we load the meter data nightly?\nWhy is the dashboard slow?", None)
+    eng.command("ask-o", "why")
+    assert "<question>Why is the dashboard slow?</question>" in prompts[-1]
+
+
+def test_o_with_no_question_says_so(eng):
+    eng.command("ask-o", "")
+    assert any(s.startswith("SKIPPED: no question seen yet") for s in eng.said)
