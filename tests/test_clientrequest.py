@@ -187,3 +187,30 @@ def test_a_request_with_one_word_changed_is_new_but_a_misread_is_not():
     assert detect.seen_before("write a sql to show all university students", old, 0.97)      # "sal" was a misread of "sql"
     assert detect.seen_before("Write a SQL to show all university students.", old, 0.97)    # case and punctuation
     assert not detect.seen_before("How about a university count report", ["How about a Teacher count report"], 0.97)
+
+
+MEET_CHAT = """In-call messages
+Let participants send messages
+11:04PM
+write a sql to show all university
+students
+Hover over a message to pin it
+11:13PM
+write a sal to list all students first
+name in the university
+11:17PM
+write a sal to list all students last
+name in the university
+Fred Jabbari
+Send a message"""
+
+
+def test_the_newest_chat_message_is_taken_whole_from_its_time_stamp(brain):
+    assert detect.last_chat_message(MEET_CHAT, ["Fred Jabbari"]) == "write a sal to list all students last name in the university"
+    assert detect.last_chat_message("Mute Camera Leave call") is None
+    brain.done = ["write a sal to list all students first name in the university"]
+    brain.check = lambda p, i: json.dumps({"request": True, "kind": "sql", "request_text": "write a sql to show all university students"})  # a model that picks wrong
+    r = handle(brain, MEET_CHAT, None, now=WHEN, chat=detect.last_chat_message(MEET_CHAT, ["Fred Jabbari"]))
+    assert r["result"] == "drafted"
+    assert (brain.out / "requests.log").read_text().endswith("write a sal to list all students last name in the university\n")
+    assert handle(brain, MEET_CHAT, None, now=WHEN, chat="write a sal to list all students last name in the university")["result"] == "already drafted"

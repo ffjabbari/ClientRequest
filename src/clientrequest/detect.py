@@ -63,6 +63,28 @@ class Steady:
         return None
 
 
+STAMP = re.compile(r"^\s*\d{1,2}[:.]\d{2}\s?(AM|PM|am|pm)?\s*$")
+CHAT_END = ("send a message", "hover over a message", "message everyone", "type message", "write a message")
+
+
+def last_chat_message(text: str, names: list[str] | None = None) -> str | None:
+    """The newest meeting-chat message, whole: the lines after the last time stamp ("11:17PM"), up to the message box or a name.
+    Meet, Zoom and Teams put a time above each message; wrapped lines stay together. None when the screen has no chat messages."""
+    lines = [x.strip() for x in text.splitlines()]
+    marks = [i for i, x in enumerate(lines) if STAMP.match(x)]
+    if not marks:
+        return None
+    skip = {n.lower() for n in (names or [])}
+    out = []
+    for x in lines[marks[-1] + 1:]:
+        low = x.lower()
+        if not x or any(low.startswith(e) for e in CHAT_END) or low in skip:
+            break
+        out.append(x)
+    msg = " ".join(out).strip()
+    return msg if len(msg) >= 8 else None
+
+
 def new_lines(before: str, after: str) -> str:
     """The lines of `after` that were not on screen in `before` (chat messages keep scrolling up; the new one is here)."""
     old = {norm(x) for x in before.splitlines()}

@@ -85,14 +85,20 @@ def feed(out: Path, kind: str, when: datetime, vpath: Path, request: str) -> str
     return line
 
 
-def handle(brain: Brain, text: str, image: bytes | None, now: datetime | None = None, force: bool = False, fresh: str = "") -> dict:
+def handle(brain: Brain, text: str, image: bytes | None, now: datetime | None = None, force: bool = False, fresh: str = "", chat: str | None = None) -> dict:
     """One steady screen: is it a new request? If so, draft it and save it. Returns what happened (for the log and tests)."""
+    if chat:
+        if detect.seen_before(chat, brain.done, brain.same_ratio):
+            return {"result": "already drafted"}
+        fresh = chat  # the newest chat message is the request candidate
     kind = detect.guess(fresh) if fresh.strip() else detect.guess(text)
     if not kind and not force:
         return {"result": "no request words"}
     found = agent.check(text, brain.check, fresh)
     if not found:
         return {"result": "not a request"}
+    if chat:
+        found["request_text"] = chat  # the client's own words, the whole newest message (the model only decided the kind)
     if detect.seen_before(found["request_text"], brain.done, brain.same_ratio):
         return {"result": "already drafted", "kind": found["kind"]}
     d = agent.draft(found["kind"], text, image, brain.write, found["request_text"])
@@ -155,7 +161,7 @@ def run(cfg: dict, once_image: Path | None = None) -> int:  # noqa: C901 - the l
                     first = not steady.acted  # the first look treats the whole screen as new: no SKIPPED lines for it
                     text = steady.feed(capture.read_text(shot))
                     if text:
-                        r = handle(brain, text, shot.read_bytes(), fresh=steady.fresh)
+                        r = handle(brain, text, shot.read_bytes(), fresh=steady.fresh, chat=detect.last_chat_message(text, cfg.get("my_names", [])))
                         failures = 0
                         new = " ".join(steady.fresh.split())[:100]
                         if r["result"] != "no request words" or new:

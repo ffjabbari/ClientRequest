@@ -32,5 +32,8 @@
   "min_text_chars": 25,
   "same_request_ratio": 0.97,
   "open_with": "/usr/local/bin/kiro",
-  "_open_with": "editor that opens each new draft (kiro or code; empty to turn off)"
+  "_open_with": "editor that opens each new draft (kiro or code; empty to turn off)",
+  "my_names": [
+    "Fred Jabbari"
+  ]
 }
