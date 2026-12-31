@@ -40,7 +40,10 @@ def preflight(cfg: dict) -> bool:
     good = True
     wins = capture.windows()
     if wins and not any(w["title"] for w in wins):
-        say("PROBLEM", "Screen Recording is off for this terminal: System Settings, Privacy & Security, Screen Recording, turn it on, reopen")
+        app = {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code (or Kiro)", "WarpTerminal": "Warp"}.get(
+            os.environ.get("TERM_PROGRAM", ""), "the app this terminal runs in")
+        say("PROBLEM", f"Screen Recording is off for {app}: System Settings, Privacy & Security, Screen & System Audio Recording, "
+                       f"turn on {app}, quit it (Cmd-Q), reopen it, and run the session again (or use Kiro's terminal panel, which is allowed)")
         good = False
     else:
         win = capture.pick(wins, cfg["windows"])
@@ -89,7 +92,7 @@ def main() -> int:
     subprocess.run([PY, START, "--stop"], cwd=ROOT, capture_output=True, check=False)  # one watcher only: this session's
     say("OK", "ClientRequest session starting")
     if not preflight(cfg):
-        say("PROBLEM", "fix the line(s) above, then start the session again")
+        say("PROBLEM", "the session did not start: fix the line(s) above, then run it again. Once it starts, it keeps running until Ctrl-C")
         watch.notify("ClientRequest: problem", "Session not started: see the terminal")
         return 1
     drafts, events = Tail(ROOT / cfg["output_dir"] / "requests.log"), Tail(watch.EVENTS)
