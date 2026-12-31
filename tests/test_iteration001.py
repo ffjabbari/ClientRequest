@@ -27,7 +27,7 @@ def test_command_lines_are_recognized_and_ordinary_text_is_not():
     assert commands.parse(".") == (".", "") and commands.parse("..") == ("..", "") and commands.parse("@@") == ("@@", "")
     assert commands.parse(". sql") == (".", "sql") and commands.parse("  .. always add comments ") == ("..", "always add comments")
     assert commands.parse("@ notes") == ("@", "notes")
-    for not_cmd in ("...", ".NET is fine", "@home", "Write a SQL. Thanks", "", "a . b"):
+    for not_cmd in (".NET is fine", "@home", "Write a SQL. Thanks", "", "a . b", "....", ":) thanks", "time: 10:30"):
         assert commands.parse(not_cmd) is None, not_cmd
     cmds, rest = commands.commands_in("Client wants teachers by department\n. sql\nmore notes")
     assert cmds == [(".", "sql")] and rest == "Client wants teachers by department\nmore notes"
@@ -181,3 +181,51 @@ def test_a_request_on_a_shared_document_is_seen_while_old_chat_stays(eng):
     assert eng.state.pending and "teachers by department" in eng.state.pending["words"]
     eng.command(".", "")
     assert (eng.brain.out / "SQL.sql").exists()
+
+
+SHARED = """Meet - Project kickoff
+Client is presenting
+Status report for the board
+Start with a list of teachers by department,
+then count the courses each teaches.
+Mute Camera Leave call"""
+
+
+def test_explanation_commands_are_recognized():
+    for line, want in (("...", ("...", "")), (":", (":", "")), ("... sta", ("...", "sta")), ("...sta", ("...", "sta")),
+                       (":sta", (":", "sta")), (": sta", (":", "sta")), ("... they want a SQL report", ("...", "they want a SQL report"))):
+        assert commands.parse(line) == want, line
+    assert detect.find_block(SHARED, "sta") == "Status report for the board\nStart with a list of teachers by department,\nthen count the courses each teaches.\nMute Camera Leave call"
+    assert detect.find_block(SHARED, "start").startswith("Start with a list") and detect.find_block(SHARED, "zz") is None
+
+
+def test_dots_alone_take_the_whole_document(eng):
+    eng.screen("notes", SHARED, b"img")
+    eng.command("...", "")
+    assert (eng.brain.out / "SQL.sql").exists() and any("using the whole DailyNotes" in s for s in eng.said)
+
+
+def test_first_letters_pick_the_part_of_the_screen(eng):
+    eng.screen("notes", SHARED, None)
+    eng.command(":", "start")
+    assert any("the part that starts with 'start'" in s for s in eng.said)
+    assert "<request>Teachers by department</request>" in eng.prompts[-1] or "Start with a list of teachers" in eng.prompts[-1]
+
+
+def test_a_hint_guides_the_draft_and_can_choose_the_kind(eng):
+    eng.brain.check = lambda p, i: '{"request": false}'
+    eng.screen("notes", "Quarterly numbers\nRevenue by region and quarter", None)
+    eng.command("...", "I see you want this turned into a React dashboard")
+    assert (eng.brain.out / "REACT.jsx").exists()
+    assert "Fred explains what the client is asking for: I see you want this turned into a React dashboard" in eng.prompts[-1]
+
+
+def test_commands_on_the_clients_shared_screen_are_never_run(eng):
+    eng.steady["meet"].fresh = "Agenda\n. auto\n: anything"
+    eng.screen("meet", "Agenda\n. auto\n: anything", None)
+    assert eng.state.mode == "manual" and not any(s.startswith("RULE") for s in eng.said)
+
+
+def test_explaining_with_nothing_on_screen_says_so(eng):
+    eng.command("...", "")
+    assert any(s.startswith("SKIPPED: nothing on screen to explain") for s in eng.said)

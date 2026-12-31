@@ -241,7 +241,11 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
          [". rule NAME: TEXT", "Save an instruction rule (.. also makes it a default)", ". rule mysql8: Use MySQL 8 syntax"],
          ["@ input / @@", "Watch only some inputs / all of them", "@ notes · @ meet doc · @@"],
          [". help · . rules · . status", "Show the commands, the rules, the session", ". status"],
-     ]) + note("Commands in the meeting chat count only when Fred sent them: a client typing a dot can't steer the session.")),
+         ["... or :", "Explain: yes, take the document on the screen and do what it says", "...  ·  :"],
+         ["... sta or :sta", "Explain: the request is the text on screen that starts with these letters", "... sta  ·  :sta  ·  ...sta"],
+         ["... English or : English", "Explain: a hint about what the screen asks for (it can name the kind)", "... they want this as a SQL report"],
+     ]) + note("Commands count only from Fred: his own chat messages, the terminal, the UI, his notes and documents. Text on the client's "
+               "shared screen is never run as a command.")),
       ("rules", "Rules (configured, not coded)", table(["Kind", "Holds", "Built-in examples"], [
           ["draft", "a kind of draft", "sql, program, react"],
           ["instruct", "words added to drafts, for some kinds or all", "postgres (SQL in PostgreSQL, with indexes)"],
@@ -361,6 +365,8 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
           ["5", "Type . auto", "From now on a request is drafted without a dot"],
           ["6", "Type . status", "One line: the mode, the inputs, this session's rules, what is waiting"],
           ["7", "Type .. always add a comment on every column", "Saved as a new rule and added to the defaults for every session"],
+          ["8", "Share a document with two requests; type ... sta (the first letters of the one you want)", "A draft of that part only"],
+          ["9", "Type ... I see you want this as a React page", "A React draft of the document shown, guided by your words"],
       ]) + note("Only Fred types commands. In the meeting chat a command counts only from Fred; the client just talks, types or shows a screen.")),
       ("commands", "4. The commands", table(["Type", "Does"], [
           [".", "Draft the waiting request now"],
@@ -373,7 +379,10 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
           ["@ notes / @ meet doc / @@", "Watch only those inputs / all inputs"],
           [". manual / . auto", "Wait for a dot, or draft at once"],
           [". help / . rules / . status", "Show the commands, the rules, the session"],
-      ])),
+          ["... or :", "Yes, take the document on the screen and do what it says"],
+          ["... sta / :sta / ...sta", "The client's request is the text on screen that starts with sta (when several things are showing)"],
+          ["... they want this as a SQL report", "A hint: what the screen is asking for, and the kind if you name it"],
+      ]) + note("The client gives the request; you only confirm or explain it: . to draft what was noticed, ... to take the document shown.")),
       ("ui", "5. The ClientRequest UI", ul([
           "It opens with the session. If the tab was closed, use the UI line in the terminal (the link carries a one-time token).",
           "Session: Manual or Auto, the inputs to watch, and the request waiting to be drafted, with buttons to draft it as SQL, a program or React.",

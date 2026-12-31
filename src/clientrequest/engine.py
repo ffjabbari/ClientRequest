@@ -27,6 +27,7 @@ class Engine:
         self.state = commands.start(self.rules)
         self.steady = {s: detect.Steady(cfg["stable_snapshots"], cfg["min_text_chars"]) for s in SCREEN_SOURCES}
         self.chat_seen: str | None = None
+        self.last_seen: dict | None = None  # the latest screen of any input, for "..." and ":"
         self.cmd_pos = COMMANDS_FILE.stat().st_size if COMMANDS_FILE.exists() else 0
         self.reloaded = time.monotonic()
         self.save_state()
@@ -48,6 +49,7 @@ class Engine:
     # ---------- inputs ----------
     def screen(self, source: str, text: str, image: bytes | None, first: bool = False) -> None:
         """A steady screen from one window: run any new commands in it, then treat the rest as a possible request."""
+        self.last_seen = {"source": source, "text": text, "image": image}
         if source == "meet":
             msg, author = detect.chat_message(text, self.cfg.get("my_names", []))
             if msg and msg != self.chat_seen:  # a new chat message: that is the request (or a command)
@@ -67,11 +69,14 @@ class Engine:
             return  # the first look sees everything as new: it only sets the starting point
         if rest.strip():
             self.candidate(source, text, image, fresh=rest)
+        if source == "meet":
+            return  # the meeting's shared screen is the client's: commands there are never run (only Fred's chat messages)
         for c in cmds:
             self.command(*c, source=source)
 
     def notes(self, changes: list[dict]) -> None:
         for ch in changes:
+            self.last_seen = {"source": "data", "text": ch["text"], "image": None}
             cmds, rest = commands.commands_in(ch["new"])
             if rest.strip():
                 self.candidate("data", ch["text"], None, fresh=rest)
@@ -101,6 +106,8 @@ class Engine:
                 event("RULE", line, every=0)
         if res.get("draft"):
             self.draft_now(**res["draft"])
+        if "explain" in res:
+            self.explain(res["explain"])
         self.save_state()
         return res
 
@@ -128,9 +135,33 @@ class Engine:
         self.save_state()
         return r
 
-    def _draft(self, source, text, image, fresh, chat, force, kind=None, defaults_only=False) -> dict:
+    def explain(self, words: str) -> dict | None:
+        """... or : from Fred. Alone: draft from the whole screen. Letters that start a line on screen: that part is the request.
+        Anything else: a hint that guides the draft (and its kind, if it names one)."""
+        seen = self.last_seen or (self.state.pending and {k: self.state.pending.get(k) for k in ("source", "text", "image")})
+        if not seen or not seen.get("text"):
+            event("SKIPPED", "nothing on screen to explain yet: open the meeting, a note or a document first", every=0)
+            return None
+        text, src = seen["text"], seen["source"]
+        block = detect.find_block(text, words) if words else None
+        hint = [] if (block or not words) else [f"Fred explains what the client is asking for: {words[:500]}"]
+        kind = detect.guess(words) if hint else None
+        if hint and kind and not any(w in f" {words.lower()} " for w in (" sql ", " sal ", " query ", " report ", " python ", " program ", " script ", " react ", " ui ")):
+            kind = None  # a verb alone ("I see you want...") doesn't choose the kind
+        fresh = block or ((self.state.pending or {}).get("words") if hint and self.state.pending else None) or text
+        event("RULE", f"explanation: using {'the part that starts with ' + repr(words[:30]) if block else 'the whole ' + NAMES.get(src, src)}"
+              + (f", as {kind.upper()}" if kind else "") + (", with your hint" if hint else ""), every=0)
+        r = self._draft(src, text, seen.get("image"), fresh, None, force=True, kind=kind, extra=hint)
+        if r and r["result"] == "drafted":
+            self.state.pending = None
+        elif r:
+            event("SKIPPED", "couldn't tell what kind of request this is: add . sql, . program or . react", alert=True, every=0)
+        self.save_state()
+        return r
+
+    def _draft(self, source, text, image, fresh, chat, force, kind=None, defaults_only=False, extra=None) -> dict:
         def instr(k):
-            return commands.instructions_for(k, self.state, self.rules, defaults_only)
+            return commands.instructions_for(k, self.state, self.rules, defaults_only) + list(extra or [])
         r = handle(self.brain, text, image, force=force, fresh=fresh, chat=chat, kind=kind, instructions=instr, source=source)
         log(f"{source}: {r}")
         if r["result"] == "drafted":

@@ -10,6 +10,9 @@ the meeting chat (Fred's own messages only), a DailyNotes note, a Google Doc or 
   @ <source>         watch only that input: meet, notes, doc, data
   @@                 watch every input
   . help / . rules / . status   show the commands, the rules, or what the session is doing
+  ...  or  :         explain: yes, take the document on the screen and do what it says
+  ... sta / :sta     explain: the client's request is the text on screen that starts with "sta"
+  ... <English>      explain: a hint about what the screen is asking for ("... they want this as a SQL report")
 """
 from __future__ import annotations
 import re
@@ -17,6 +20,7 @@ from dataclasses import dataclass, field
 from clientrequest.rules import KINDS, NAME, RuleError, expand
 
 LINE = re.compile(r"^\s*(\.\.|@@|\.|@)(?:\s+(.*?))?\s*$")
+EXPLAIN = re.compile(r"^\s*(\.\.\.|:)(?!\.)\s*(.*?)\s*$")  # "..." or ":" with or without a space before the words
 SOURCES = {"meet": "meet", "meeting": "meet", "chat": "meet", "zoom": "meet", "teams": "meet", "notes": "notes", "note": "notes",
            "dailynotes": "notes", "doc": "doc", "docs": "doc", "document": "doc", "word": "doc", "google": "doc", "data": "data", "label": "data"}
 ALL_SOURCES = ("meet", "notes", "doc", "data")
@@ -24,11 +28,14 @@ ALL_SOURCES = ("meet", "notes", "doc", "data")
 
 def parse(line: str) -> tuple[str, str] | None:
     """(prefix, argument) for a command line, else None. Ordinary text ("...", ".NET", "@home") is not a command."""
+    e = EXPLAIN.match(line or "")
+    if e and not re.match(r"^\s*:\s*[-)(/|]", line):  # ":)" or ":-" is not an explanation
+        return e.group(1), e.group(2)
     m = LINE.match(line or "")
     if not m:
         return None
     prefix, arg = m.group(1), (m.group(2) or "").strip()
-    if line.strip().startswith(("...", ".@")) or (arg and not line.strip()[len(prefix):][:1].isspace()):
+    if line.strip().startswith(".@") or (arg and not line.strip()[len(prefix):][:1].isspace()):
         return None
     return prefix, arg
 
@@ -97,6 +104,8 @@ def run(prefix: str, arg: str, st: State, rules: dict, store) -> dict:
             return {"say": f"unknown input {arg!r}: use meet, notes, doc or data"}
         st.sources = list(dict.fromkeys(wanted))
         return {"say": f"watching only: {', '.join(st.sources)}"}
+    if prefix in ("...", ":"):
+        return {"say": "explanation: " + (f"{arg[:120]}" if arg else "take the document on the screen and do what it says"), "explain": arg}
     keep = prefix == ".."
     if not arg:
         return {"say": "drafting now" + (" with the default rules only" if keep else ""), "draft": {"kind": None, "defaults_only": keep}}

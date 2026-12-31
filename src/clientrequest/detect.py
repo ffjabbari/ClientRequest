@@ -107,6 +107,24 @@ def chat_message(text: str, names: list[str] | None = None) -> tuple[str | None,
     return msg, (above if NAME_LINE.match(above) and len(above.split()) >= 2 else None)
 
 
+def find_block(text: str, start: str, max_lines: int = 12) -> str | None:
+    """The part of the screen that starts with these letters ("sta" finds "Start with a list of..."): that line and the lines after it, up to
+    a chat time stamp, the chat's message box, or max_lines. None if no line starts that way (then the words are a hint, not an anchor)."""
+    want = norm(start)
+    if len(want) < 2:
+        return None
+    lines = [x.strip() for x in text.splitlines()]
+    for i, x in enumerate(lines):
+        if norm(x).startswith(want):
+            out = []
+            for y in lines[i:i + max_lines]:
+                if out and (STAMP.match(y) or NAMED_STAMP.match(y) or any(y.lower().startswith(e) for e in CHAT_END)):
+                    break
+                out.append(y)
+            return "\n".join(out)
+    return None
+
+
 def new_lines(before: str, after: str) -> str:
     """The lines of `after` that were not on screen in `before` (chat messages keep scrolling up; the new one is here)."""
     old = {norm(x) for x in before.splitlines()}
