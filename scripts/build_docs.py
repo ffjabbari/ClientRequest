@@ -222,7 +222,7 @@ card("007", "roadmap", "🗺", "Built and designed", "Roadmap", "ClientRequest: 
           ["Better reading", "Claude as the drafting model", "Account approval step", "Same tests pass with the new model"],
       ]))])
 
-card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations",
+card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations 001 and 002",
      "ClientRequest grows one iteration at a time; each one is an update to ClientRequest, a new tool that works with it, or a link to the Daily apps.",
      "iteration.001: DailyNotes and documents as inputs, a command language, rules configured in SSM, and the ClientRequest UI.",
      [("i001", "iteration.001: DailyNotes and DailyDocuments integration", ul([
@@ -232,7 +232,17 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
          "Manual by default: a request seen on any input waits as PENDING until Fred types a dot; auto drafts at once. Changed by configuration.",
          "A command language, typed anywhere ClientRequest reads, and rules in SSM that the commands run.",
          "The ClientRequest UI on the Mac shows and programs all of it.",
-     ])), ("commands", "Commands", table(["Type", "Does", "Example"], [
+     ])),
+      ("i002", "iteration.002: captions, in a call or across the desk", ul([
+          "ClientRequest reads the screen; it does not hear. Captions put speech on screen: Google Meet's captions (CC) in a call, and macOS "
+          "Live Captions (Accessibility) for a client sitting across the desk; Live Captions captions what the Mac's microphone hears.",
+          "Captions are read on every snapshot, without waiting for the screen to hold still, and kept in order as the conversation. A caption line "
+          "that grows word by word replaces itself instead of repeating.",
+          ":n, :o, :y and :m first take a fresh look at the meeting and Live Captions windows, so what was just said is included.",
+          "Speech is never a command. A request spoken in the room becomes PENDING like any other (manual mode).",
+          "@ captions watches only Live Captions; @@ watches everything.",
+      ])),
+      ("commands", "Commands", table(["Type", "Does", "Example"], [
          [".", "Draft the current request now, with the active rules", "."],
          [". rule", "Run a rule", ". sql · . react · . postgres · . auto"],
          [". English", "An instruction for this session's drafts", ". use window functions"],
@@ -414,10 +424,15 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
           ["DailyNotes on screen", "Open DailyNotes next to the meeting and type what the client says; lines you add count, and a . line in the note drafts it"],
           ["Google Docs or Word on screen", "The same, in a document window"],
           ["Notes labeled ClientRequest", "Give a DailyNotes note the label ClientRequest; what you add to it is read exactly, even from the phone"],
+          ["Captions in Meet", "Click CC in Google Meet: what is said in the call is read as the conversation"],
+          ["Live Captions (room)", "macOS Live Captions for a client across the desk; @ captions watches only that"],
           ["Choose inputs", "@ notes watches only notes; @@ watches everything again"],
       ])),
       ("answers", "Questions and answers", ul([
-          "ClientRequest reads the screen; it does not hear the call. Turn on captions in Google Meet (CC) so spoken questions and answers are on screen.",
+          "ClientRequest reads the screen; it does not hear the call. In a call, turn on captions in Google Meet (CC). With the client in the room, "
+          "turn on macOS Live Captions (System Settings, Accessibility, Live Captions) and keep its window visible: it captions what the Mac's microphone hears.",
+          "Captions are read continuously, and :n :o :y :m take a fresh look first, so what was just said is included.",
+          "Tell the client you take live captions and have an assistant drafting while you talk.",
           "Questions typed in the chat, on a shared screen or in your notes work without captions. The latest question seen is the one :o answers.",
           "Only :o writes. :n tells it to stay out; :y and :m tell it to listen to your answer first.",
           "Each session gets one folder, Output/A001, A002 ...; each answer is a file a001.md, a002.md ...; Output/ANSWER.md is the latest.",
