@@ -40,7 +40,7 @@ def preflight(cfg: dict) -> bool:
     good = True
     wins = capture.windows()
     if wins and not any(w["title"] for w in wins):
-        app = {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code (or Kiro)", "WarpTerminal": "Warp"}.get(
+        app = {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code", "kiro": "Kiro", "WarpTerminal": "Warp"}.get(
             os.environ.get("TERM_PROGRAM", ""), "the app this terminal runs in")
         say("PROBLEM", f"Screen Recording is off for {app}: System Settings, Privacy & Security, Screen & System Audio Recording, "
                        f"turn on {app}, quit it (Cmd-Q), reopen it, and run the session again (or use Kiro's terminal panel, which is allowed)")
