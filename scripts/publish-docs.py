@@ -25,7 +25,7 @@ def main() -> int:
         if subprocess.run(cmd, env=child, check=False).returncode:  # noqa: S603
             print("failed:", " ".join(cmd[:4]), file=sys.stderr)
             return 1
-    print(f"Published the private copy to https://ffjconsultingllc.com/\{PREFIX\}/ (allow a few minutes).")
+    print(f"Published the private copy to https://ffjconsultingllc.com/{PREFIX}/ (allow a few minutes).")
     return 0
 
 
