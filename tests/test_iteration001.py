@@ -239,3 +239,10 @@ def test_talk_after_the_request_doesnt_replace_it(eng):
     assert not (eng.brain.out / "SQL.sql").exists()  # manual: nothing is drafted until Fred's dot
     eng.command(".", "")
     assert "teachers by department" in (eng.brain.out / "requests.log").read_text() or (eng.brain.out / "SQL.sql").exists()
+
+
+def test_what_counts_as_a_request():
+    for yes in ("write a sql to list all teachers", "Can you list all teachers by department?", "show me students per course this fall", "report of grades"):
+        assert detect.looks_like_request(yes), yes
+    for no in ("sounds good, I will get back to you on that tomorrow", "Client is in Houston, about 40 staff", "thanks!", "11:05 PM"):
+        assert not detect.looks_like_request(no), no

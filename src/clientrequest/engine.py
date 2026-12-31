@@ -89,7 +89,7 @@ class Engine:
         if self.state.mode == "auto":
             return self._draft(source, text, image, fresh, chat, force=False)
         words = chat or fresh
-        if not detect.guess(words):
+        if not detect.looks_like_request(words):
             return None  # talk, not a request ("sounds good, I'll get back to you"): it never replaces the request waiting for a dot
         self.state.pending = {"source": source, "text": text, "image": image, "fresh": fresh, "chat": chat, "at": datetime.now().isoformat(timespec="seconds"),
                               "words": " ".join(words.split())[:300]}

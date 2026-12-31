@@ -107,6 +107,13 @@ def chat_message(text: str, names: list[str] | None = None) -> tuple[str | None,
     return msg, (above if NAME_LINE.match(above) and len(above.split()) >= 2 else None)
 
 
+def looks_like_request(text: str) -> bool:
+    """A kind word ("sql", "report", "react"...), or a request word ("list", "show", "can you"...) in a sentence of four words or more.
+    Talk ("sounds good, I'll get back to you") is neither."""
+    t = f" {re.sub(r'[^a-z0-9 ]', ' ', norm(text))} "
+    return bool(guess(text)) or (len(t.split()) >= 4 and any(f" {v} " in t for v in VERBS))
+
+
 def find_block(text: str, start: str, max_lines: int = 12) -> str | None:
     """The part of the screen that starts with these letters ("sta" finds "Start with a list of..."): that line and the lines after it, up to
     a chat time stamp, the chat's message box, or max_lines. None if no line starts that way (then the words are a hint, not an anchor)."""
