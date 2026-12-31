@@ -335,6 +335,69 @@ card("010", "future-iterations", "🗺", "Built and designed", "Iteration 001 an
           "Nothing new is built until the last iteration has been used for real.",
       ]))], date="Dec 31, 2026")
 
+card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequest: getting started (private)",
+     "From nothing to a first draft in Google Meet in five minutes: start a session, try each kind of request, use the commands and the UI.",
+     "Start a session, a first try in Google Meet step by step, the commands, the UI, and the other inputs.",
+     [("start", "1. Start a session", ul([
+         "!In a terminal: <code>cd ~/REPO_CURSOR/ClientRequest</code> then <code>python3 scripts/clientrequest.py</code> "
+         "(<code>python3 scripts/session.py</code> is the same program).",
+         "It checks AWS, starts the watcher in the background, opens the ClientRequest UI in the browser, and prints one line per event.",
+         "Leave the terminal open. Ctrl-C ends the session. Start it a few minutes before the client joins.",
+         "The very first time on a Mac, macOS asks to let ClientRequest record the screen: turn it on in the Settings window that opens; "
+         "the session carries on by itself.",
+     ]) + pre("OK: ... ClientRequest session starting\nOK: ... AWS Bedrock answers (profile clientrequest)\n"
+              "OK: ... watcher started as a background service. Type commands here (. help), or use the UI. Ctrl-C ends the session\n"
+              "OK: ... ClientRequest UI: http://127.0.0.1:8790/#token=...\nOK: ... watching the meeting: Google Chrome - Meet - abc-defg-hij")),
+      ("meet", "2. Open the meeting", ul([
+          "Open Google Meet (or Zoom or Teams) and show the chat panel. A meeting with only yourself (meet.new) is fine for practice.",
+          "The Meet window has to be visible on screen; it can sit next to Kiro.",
+      ])),
+      ("try", "3. Try it, step by step", table(["Step", "You do", "You should see"], [
+          ["1", "In the Meet chat, send: write a sql to list all teachers by department",
+           "A PENDING: line in the terminal (manual mode: nothing is drafted yet)"],
+          ["2", "In the terminal or the Meet chat, type: .", "A SQL: ... Output/History/Vnnn/SQL.sql line, and SQL.sql opens in Kiro"],
+          ["3", "Send: build a page that shows the teachers with a search box, then type . react", "A React draft: REACT.jsx"],
+          ["4", "Type . postgres, send a new SQL request, then type .", "The SQL draft is written in PostgreSQL"],
+          ["5", "Type . auto", "From now on a request is drafted without a dot"],
+          ["6", "Type . status", "One line: the mode, the inputs, this session's rules, what is waiting"],
+          ["7", "Type .. always add a comment on every column", "Saved as a new rule and added to the defaults for every session"],
+      ]) + note("Only Fred types commands. In the meeting chat a command counts only from Fred; the client just talks, types or shows a screen.")),
+      ("commands", "4. The commands", table(["Type", "Does"], [
+          [".", "Draft the waiting request now"],
+          [". sql / . program / . react", "Draft it as that kind"],
+          [". postgres (any rule name)", "Run that rule"],
+          [". use window functions (any words)", "An instruction for this session's drafts"],
+          ["..", "Draft now with the default rules only"],
+          [".. auto / .. postgres / .. any words", "Add to the defaults for every session (words become a new rule)"],
+          [". rule mysql8: Use MySQL 8 syntax", "Save a rule (with .. it also becomes a default)"],
+          ["@ notes / @ meet doc / @@", "Watch only those inputs / all inputs"],
+          [". manual / . auto", "Wait for a dot, or draft at once"],
+          [". help / . rules / . status", "Show the commands, the rules, the session"],
+      ])),
+      ("ui", "5. The ClientRequest UI", ul([
+          "It opens with the session. If the tab was closed, use the UI line in the terminal (the link carries a one-time token).",
+          "Session: Manual or Auto, the inputs to watch, and the request waiting to be drafted, with buttons to draft it as SQL, a program or React.",
+          "Command: type any command, or use the buttons (. , . sql, . program, . react, .., . status).",
+          "Rules: every rule and what it does; tick Default, Run or Delete; make a new rule at the bottom (draft, instruct, when or list).",
+          "Recent drafts (Open shows the file in Kiro) and Activity (every OK, PENDING, RULE, SKIPPED and PROBLEM line).",
+      ])),
+      ("inputs", "6. The other inputs", table(["Input", "How to use it"], [
+          ["DailyNotes on screen", "Open DailyNotes next to the meeting and type what the client says; lines you add count, and a . line in the note drafts it"],
+          ["Google Docs or Word on screen", "The same, in a document window"],
+          ["Notes labeled ClientRequest", "Give a DailyNotes note the label ClientRequest; what you add to it is read exactly, even from the phone"],
+          ["Choose inputs", "@ notes watches only notes; @@ watches everything again"],
+      ])),
+      ("where", "7. Where the drafts are", ul([
+          "Output/SQL.sql, Output/PROGRAM.py and Output/REACT.jsx: the latest of each kind.",
+          "Output/History/Vnnn/: every request in order. Output/requests.log: one line per draft.",
+          "Each draft's header: the request, the assumptions, and the questions to ask the client.",
+      ])),
+      ("kiro", "8. In a Kiro chat (optional)", ul([
+          "Type follow (or ClientRequest session) in a Kiro chat to see the same lines there; the first time, click Always allow.",
+          "After the call, build, test and deploy happen in Kiro (card 010).",
+          "When something doesn't work: card 008, What to check.",
+      ]))], public=False, date="Dec 31, 2026")
+
 card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to run a session (private)",
      "Start it before the client joins, read one line per request, and know what to do when something is off.",
      "Start a session, the commands, the Kiro chat log, and what to check when a request doesn't appear.",
@@ -443,7 +506,7 @@ def main() -> int:
     old = DOCS / "001-design.html"
     if old.exists():
         old.unlink()  # replaced by cards 001 to 007
-    write(DOCS, CARDS, "", " Card 009 lists the iterations. Card 008 is the Startup card: how to run a session.")
+    write(DOCS, CARDS, "", " Card 011 is Getting started, and card 008 how to run a session and what to check.")
     print(f"Docs/: {len(CARDS)} cards")
     return 0
 

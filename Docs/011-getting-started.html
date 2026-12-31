@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>011 · Getting started · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">011 · Getting started</span></nav>
+<div class="hero"><div class="label">Card 011 · Startup · Dec 31, 2026</div><h1>ClientRequest: getting started (private)</h1>
+<p>From nothing to a first draft in Google Meet in five minutes: start a session, try each kind of request, use the commands and the UI.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+<a href="#start">1. Start a session</a><a href="#meet">2. Open the meeting</a><a href="#try">3. Try it, step by step</a><a href="#commands">4. The commands</a><a href="#ui">5. The ClientRequest UI</a><a href="#inputs">6. The other inputs</a><a href="#where">7. Where the drafts are</a><a href="#kiro">8. In a Kiro chat (optional)</a></aside>
+<main class="main">
+<div class="section" id="start"><div class="sh"><h2>1. Start a session</h2></div>
+<div class="card"><ul><li>In a terminal: <code>cd ~/REPO_CURSOR/ClientRequest</code> then <code>python3 scripts/clientrequest.py</code> (<code>python3 scripts/session.py</code> is the same program).</li><li>It checks AWS, starts the watcher in the background, opens the ClientRequest UI in the browser, and prints one line per event.</li><li>Leave the terminal open. Ctrl-C ends the session. Start it a few minutes before the client joins.</li><li>The very first time on a Mac, macOS asks to let ClientRequest record the screen: turn it on in the Settings window that opens; the session carries on by itself.</li></ul></div>
+<div class="card"><pre class="code">OK: ... ClientRequest session starting
+OK: ... AWS Bedrock answers (profile clientrequest)
+OK: ... watcher started as a background service. Type commands here (. help), or use the UI. Ctrl-C ends the session
+OK: ... ClientRequest UI: http://127.0.0.1:8790/#token=...
+OK: ... watching the meeting: Google Chrome - Meet - abc-defg-hij</pre></div>
+</div>
+
+<div class="section" id="meet"><div class="sh"><h2>2. Open the meeting</h2></div>
+<div class="card"><ul><li>Open Google Meet (or Zoom or Teams) and show the chat panel. A meeting with only yourself (meet.new) is fine for practice.</li><li>The Meet window has to be visible on screen; it can sit next to Kiro.</li></ul></div>
+</div>
+
+<div class="section" id="try"><div class="sh"><h2>3. Try it, step by step</h2></div>
+<div class="card flush"><table>
+<tr><th>Step</th><th>You do</th><th>You should see</th></tr>
+<tr><td><b>1</b></td><td>In the Meet chat, send: write a sql to list all teachers by department</td><td>A PENDING: line in the terminal (manual mode: nothing is drafted yet)</td></tr>
+<tr><td><b>2</b></td><td>In the terminal or the Meet chat, type: .</td><td>A SQL: ... Output/History/Vnnn/SQL.sql line, and SQL.sql opens in Kiro</td></tr>
+<tr><td><b>3</b></td><td>Send: build a page that shows the teachers with a search box, then type . react</td><td>A React draft: REACT.jsx</td></tr>
+<tr><td><b>4</b></td><td>Type . postgres, send a new SQL request, then type .</td><td>The SQL draft is written in PostgreSQL</td></tr>
+<tr><td><b>5</b></td><td>Type . auto</td><td>From now on a request is drafted without a dot</td></tr>
+<tr><td><b>6</b></td><td>Type . status</td><td>One line: the mode, the inputs, this session's rules, what is waiting</td></tr>
+<tr><td><b>7</b></td><td>Type .. always add a comment on every column</td><td>Saved as a new rule and added to the defaults for every session</td></tr>
+</table></div>
+<div class="note">Only Fred types commands. In the meeting chat a command counts only from Fred; the client just talks, types or shows a screen.</div>
+</div>
+
+<div class="section" id="commands"><div class="sh"><h2>4. The commands</h2></div>
+<div class="card flush"><table>
+<tr><th>Type</th><th>Does</th></tr>
+<tr><td><b>.</b></td><td>Draft the waiting request now</td></tr>
+<tr><td><b>. sql / . program / . react</b></td><td>Draft it as that kind</td></tr>
+<tr><td><b>. postgres (any rule name)</b></td><td>Run that rule</td></tr>
+<tr><td><b>. use window functions (any words)</b></td><td>An instruction for this session's drafts</td></tr>
+<tr><td><b>..</b></td><td>Draft now with the default rules only</td></tr>
+<tr><td><b>.. auto / .. postgres / .. any words</b></td><td>Add to the defaults for every session (words become a new rule)</td></tr>
+<tr><td><b>. rule mysql8: Use MySQL 8 syntax</b></td><td>Save a rule (with .. it also becomes a default)</td></tr>
+<tr><td><b>@ notes / @ meet doc / @@</b></td><td>Watch only those inputs / all inputs</td></tr>
+<tr><td><b>. manual / . auto</b></td><td>Wait for a dot, or draft at once</td></tr>
+<tr><td><b>. help / . rules / . status</b></td><td>Show the commands, the rules, the session</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="ui"><div class="sh"><h2>5. The ClientRequest UI</h2></div>
+<div class="card"><ul><li>It opens with the session. If the tab was closed, use the UI line in the terminal (the link carries a one-time token).</li><li>Session: Manual or Auto, the inputs to watch, and the request waiting to be drafted, with buttons to draft it as SQL, a program or React.</li><li>Command: type any command, or use the buttons (. , . sql, . program, . react, .., . status).</li><li>Rules: every rule and what it does; tick Default, Run or Delete; make a new rule at the bottom (draft, instruct, when or list).</li><li>Recent drafts (Open shows the file in Kiro) and Activity (every OK, PENDING, RULE, SKIPPED and PROBLEM line).</li></ul></div>
+</div>
+
+<div class="section" id="inputs"><div class="sh"><h2>6. The other inputs</h2></div>
+<div class="card flush"><table>
+<tr><th>Input</th><th>How to use it</th></tr>
+<tr><td><b>DailyNotes on screen</b></td><td>Open DailyNotes next to the meeting and type what the client says; lines you add count, and a . line in the note drafts it</td></tr>
+<tr><td><b>Google Docs or Word on screen</b></td><td>The same, in a document window</td></tr>
+<tr><td><b>Notes labeled ClientRequest</b></td><td>Give a DailyNotes note the label ClientRequest; what you add to it is read exactly, even from the phone</td></tr>
+<tr><td><b>Choose inputs</b></td><td>@ notes watches only notes; @@ watches everything again</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="where"><div class="sh"><h2>7. Where the drafts are</h2></div>
+<div class="card"><ul><li>Output/SQL.sql, Output/PROGRAM.py and Output/REACT.jsx: the latest of each kind.</li><li>Output/History/Vnnn/: every request in order. Output/requests.log: one line per draft.</li><li>Each draft's header: the request, the assumptions, and the questions to ask the client.</li></ul></div>
+</div>
+
+<div class="section" id="kiro"><div class="sh"><h2>8. In a Kiro chat (optional)</h2></div>
+<div class="card"><ul><li>Type follow (or ClientRequest session) in a Kiro chat to see the same lines there; the first time, click Always allow.</li><li>After the call, build, test and deploy happen in Kiro (card 010).</li><li>When something doesn't work: card 008, What to check.</li></ul></div>
+</div>
+
+</main></div>
+<script src="cards.js"></script>
+</body></html>
