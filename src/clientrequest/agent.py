@@ -70,10 +70,13 @@ def strip_fences(code: str) -> str:
     return code
 
 
-def draft(kind: str, text: str, image: bytes | None, model, request: str = "") -> dict:
+def draft(kind: str, text: str, image: bytes | None, model, request: str = "", instructions: list[str] | None = None) -> dict:
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}")
-    p = first_json(model(DRAFT_PROMPT.format(kind=kind.upper(), rules=RULES[kind], text=text[:6000], request=request[:2000] or "(read it from the screen)"), image))
+    prompt = DRAFT_PROMPT.format(kind=kind.upper(), rules=RULES[kind], text=text[:6000], request=request[:2000] or "(read it from the screen)")
+    if instructions:  # Fred's rules (SSM) and this session's instructions; they come from Fred, not from the screen
+        prompt += "\nFred's rules for this draft (follow them):\n" + "\n".join(f"- {i[:500]}" for i in instructions[:12])
+    p = first_json(model(prompt, image))
     code = strip_fences(str(p.get("code", "")))
     if len(code) < 20:
         raise ValueError("the model returned no draft")

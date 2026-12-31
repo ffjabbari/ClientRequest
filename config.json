@@ -35,5 +35,66 @@
   "_open_with": "editor that opens each new draft (kiro or code; empty to turn off)",
   "my_names": [
     "Fred Jabbari"
-  ]
+  ],
+  "sources": {
+    "meet": [
+      {
+        "app": "zoom.us",
+        "title": "Meeting"
+      },
+      {
+        "app": "Google Chrome",
+        "title": "Meet"
+      },
+      {
+        "app": "Safari",
+        "title": "Meet"
+      },
+      {
+        "app": "Arc",
+        "title": "Meet"
+      },
+      {
+        "app": "Microsoft Teams",
+        "title": "Meeting"
+      }
+    ],
+    "notes": [
+      {
+        "app": "Google Chrome",
+        "title": "DailyNotes"
+      },
+      {
+        "app": "Safari",
+        "title": "DailyNotes"
+      },
+      {
+        "app": "Arc",
+        "title": "DailyNotes"
+      }
+    ],
+    "doc": [
+      {
+        "app": "Google Chrome",
+        "title": "Google Docs"
+      },
+      {
+        "app": "Safari",
+        "title": "Google Docs"
+      },
+      {
+        "app": "Arc",
+        "title": "Google Docs"
+      },
+      {
+        "app": "Microsoft Word",
+        "title": ""
+      }
+    ]
+  },
+  "_sources": "windows watched for each input (meet, notes, doc); the data input is DailyNotes notes labeled notes_label",
+  "notes_label": "clientrequest",
+  "notes_table": "dailynotes",
+  "rules_prefix": "/clientrequest/rules/",
+  "ui_port": 8790
 }

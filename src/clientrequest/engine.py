@@ -1,0 +1,255 @@
+"""The ClientRequest engine (iteration.001): several inputs, Fred's commands, and rules from SSM.
+Inputs: the meeting window (chat or shared screen), a DailyNotes window, a Google Docs or Word window (all read from the screen), and
+DailyNotes notes labeled ClientRequest (read from DailyNotes' data). Commands (". sql", "..", "@ notes", ...) come from any input, the
+session terminal or the UI. In manual mode (the default) a request waits as PENDING until Fred types "."; in auto mode it is drafted at once.
+"""
+from __future__ import annotations
+import json
+import signal
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from clientrequest import commands, detect, rules as R
+from clientrequest.watch import STATE, Brain, event, handle, log, notify, open_in_editor
+
+COMMANDS_FILE = STATE / "commands.jsonl"   # lines the terminal and the UI send: {"line": ". sql", "from": "terminal"}
+STATE_FILE = STATE / "state.json"          # what the session is doing, for the UI
+SCREEN_SOURCES = ("meet", "notes", "doc")
+NAMES = {"meet": "meeting", "notes": "DailyNotes", "doc": "document", "data": "notes labeled ClientRequest", "terminal": "terminal", "ui": "UI"}
+
+
+class Engine:
+    def __init__(self, cfg: dict, brain: Brain, store: Any, opener=None, alert=notify):
+        self.cfg, self.brain, self.store, self.opener, self.alert = cfg, brain, store, opener, alert
+        self.rules = self._load()
+        self.state = commands.start(self.rules)
+        self.steady = {s: detect.Steady(cfg["stable_snapshots"], cfg["min_text_chars"]) for s in SCREEN_SOURCES}
+        self.chat_seen: str | None = None
+        self.cmd_pos = COMMANDS_FILE.stat().st_size if COMMANDS_FILE.exists() else 0
+        self.reloaded = time.monotonic()
+        self.save_state()
+
+    # ---------- rules ----------
+    def _load(self) -> dict:
+        try:
+            rules = self.store.load()
+        except Exception as exc:  # noqa: BLE001 - SSM unreachable: run on the built-in defaults and say so
+            event("PROBLEM", f"can't read the rules from SSM ({str(exc)[:80]}); using the built-in defaults", alert=True)
+            rules = {}
+        return rules or {k: dict(v) for k, v in R.DEFAULTS.items()}
+
+    def reload(self) -> None:
+        self.rules = self._load()
+        self.reloaded = time.monotonic()
+        self.save_state()
+
+    # ---------- inputs ----------
+    def screen(self, source: str, text: str, image: bytes | None, first: bool = False) -> None:
+        """A steady screen from one window: run any new commands in it, then treat the rest as a possible request."""
+        if source == "meet":
+            msg, author = detect.chat_message(text, self.cfg.get("my_names", []))
+            if msg:
+                if msg == self.chat_seen:
+                    return
+                self.chat_seen = msg
+                cmds, rest = commands.commands_in(msg)
+                if cmds and author and author.lower() not in {n.lower() for n in self.cfg.get("my_names", [])} | {"you"}:
+                    event("SKIPPED", f"a command from {author} was ignored (only Fred's commands count): {msg[:80]}", every=0)
+                    return
+                if rest.strip() and not first:  # the request first, then the commands that act on it
+                    self.candidate(source, text, image, chat=" ".join(rest.split()))
+                for c in cmds:
+                    self.command(*c, source=source)
+                return
+        fresh = self.steady[source].fresh if source in self.steady else text
+        cmds, rest = commands.commands_in(fresh)
+        if first:
+            return  # the first look sees everything as new: it only sets the starting point
+        if rest.strip():
+            self.candidate(source, text, image, fresh=rest)
+        for c in cmds:
+            self.command(*c, source=source)
+
+    def notes(self, changes: list[dict]) -> None:
+        for ch in changes:
+            cmds, rest = commands.commands_in(ch["new"])
+            if rest.strip():
+                self.candidate("data", ch["text"], None, fresh=rest)
+            for c in cmds:
+                self.command(*c, source="data")
+
+    def candidate(self, source: str, text: str, image: bytes | None, fresh: str = "", chat: str | None = None) -> dict | None:
+        if source not in self.state.sources:
+            return None
+        if self.state.mode == "auto":
+            return self._draft(source, text, image, fresh, chat, force=False)
+        words = chat or fresh
+        if not detect.guess(words) and len(words.split()) < 4:
+            return None  # a time stamp, a title, one word: not worth announcing
+        self.state.pending = {"source": source, "text": text, "image": image, "fresh": fresh, "chat": chat, "at": datetime.now().isoformat(timespec="seconds"),
+                              "words": " ".join(words.split())[:300]}
+        event("PENDING", f"{NAMES.get(source, source)}: {self.state.pending['words'][:160]}  (type . to draft it, or . sql / . program / . react)", every=0)
+        self.save_state()
+        return None
+
+    # ---------- commands ----------
+    def command(self, prefix: str, arg: str, source: str = "terminal") -> dict:
+        res = commands.run(prefix, arg, self.state, self.rules, self.store)
+        event("RULE", f"{prefix} {arg}".strip() + f" ({NAMES.get(source, source)}): {res['say']}", every=0)
+        if res.get("show"):
+            for line in self.show(res["show"]):
+                event("RULE", line, every=0)
+        if res.get("draft"):
+            self.draft_now(**res["draft"])
+        self.save_state()
+        return res
+
+    def show(self, what: str) -> list[str]:
+        if what == "help":
+            return [x.strip() for x in commands.__doc__.splitlines()[2:] if x.strip()]
+        if what == "rules":
+            defaults = set(R.expand(["default"], self.rules))
+            return [f"{n}: {r['does']} {r.get('kind') or r.get('mode') or ', '.join(r.get('items', [])) or r.get('text', '')[:60]}"
+                    + (" (default)" if n in defaults else "") for n, r in sorted(self.rules.items())]
+        st = self.state
+        return [f"mode {st.mode}; inputs {', '.join(st.sources)}; session rules {', '.join(st.session_rules) or 'none'}; "
+                f"instructions {len(st.instructions)}; pending: {(st.pending or {}).get('words', 'nothing')[:80]}"]
+
+    def draft_now(self, kind: str | None = None, defaults_only: bool = False) -> dict | None:
+        p = self.state.pending
+        if not p:
+            event("SKIPPED", "nothing to draft yet: no new request has been seen since the session started", every=0)
+            return None
+        r = self._draft(p["source"], p["text"], p.get("image"), p.get("fresh", ""), p.get("chat"), force=True, kind=kind, defaults_only=defaults_only)
+        if r and r["result"] == "drafted":
+            self.state.pending = None
+        elif r:
+            event("SKIPPED", "couldn't tell what kind of request this is: type . sql, . program or . react", alert=True, every=0)
+        self.save_state()
+        return r
+
+    def _draft(self, source, text, image, fresh, chat, force, kind=None, defaults_only=False) -> dict:
+        def instr(k):
+            return commands.instructions_for(k, self.state, self.rules, defaults_only)
+        r = handle(self.brain, text, image, force=force, fresh=fresh, chat=chat, kind=kind, instructions=instr, source=source)
+        log(f"{source}: {r}")
+        if r["result"] == "drafted":
+            self.alert("ClientRequest", f"New {r['kind'].upper()} draft ({r['version']}): {r['title']}")
+            if self.opener:
+                self.opener(Path(r["file"]))
+        return r
+
+    def read_commands(self) -> None:
+        """Lines sent by the session terminal and the UI."""
+        if not COMMANDS_FILE.exists():
+            return
+        size = COMMANDS_FILE.stat().st_size
+        if size < self.cmd_pos:
+            self.cmd_pos = 0
+        if size == self.cmd_pos:
+            return
+        with COMMANDS_FILE.open() as f:
+            f.seek(self.cmd_pos)
+            lines = f.read().splitlines()
+        self.cmd_pos = size
+        for ln in lines:
+            try:
+                msg = json.loads(ln)
+            except ValueError:
+                continue
+            if msg.get("line") == "reload":
+                self.reload()
+                event("RULE", "rules reloaded", every=0)
+                continue
+            c = commands.parse(str(msg.get("line", "")))
+            if c:
+                self.command(*c, source=str(msg.get("from", "terminal")))
+
+    def save_state(self) -> None:
+        STATE.mkdir(parents=True, exist_ok=True)
+        tmp = STATE_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps({**self.state.as_dict(), "rules": self.rules, "defaults": R.expand(["default"], self.rules),
+                                   "updated": datetime.now().isoformat(timespec="seconds")}, indent=1))
+        tmp.replace(STATE_FILE)
+
+
+def send(line: str, who: str = "terminal") -> None:
+    """Hand a command line to the running engine (used by the session terminal and the UI)."""
+    STATE.mkdir(parents=True, exist_ok=True)
+    with COMMANDS_FILE.open("a") as f:
+        f.write(json.dumps({"line": line, "from": who}) + "\n")
+
+
+def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in one place
+    from clientrequest import bedrock, capture, sources
+    root = Path(__file__).resolve().parents[2]
+    brain = Brain(root / cfg["output_dir"], bedrock.model(cfg["check_model"], cfg["aws_profile"], cfg["region"], 600),
+                  bedrock.model(cfg["draft_model"], cfg["aws_profile"], cfg["region"]), cfg["same_request_ratio"])
+    if not capture.allowed():
+        marker = STATE / "asked-permission"
+        if not marker.exists() or time.time() - marker.stat().st_mtime > 300:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+            capture.ask_permission()
+            event("PROBLEM", "one-time step: in the Settings window that just opened, turn on ClientRequest (Screen & System Audio Recording); "
+                             "it continues by itself", alert=True, every=0)
+        time.sleep(15)
+        return 3
+    try:
+        store = R.SSMStore(cfg["aws_profile"], cfg["region"], cfg.get("rules_prefix", R.PREFIX))
+    except Exception:  # noqa: BLE001
+        store = R.MemoryStore()
+    eng = Engine(cfg, brain, store, opener=lambda p: open_in_editor(cfg.get("open_with", ""), p))
+    notes = sources.LabeledNotes(sources.dailynotes_query(cfg["aws_profile"], cfg["region"], cfg.get("notes_table", "dailynotes")),
+                                 cfg.get("notes_label", "clientrequest"))
+    stop = {"now": False}
+    signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
+    event("OK", f"watching started (mode {eng.state.mode}; inputs: meeting, DailyNotes, documents, notes labeled ClientRequest)", alert=True, every=0)
+    windows_seen: dict[str, str | None] = {s: None for s in SCREEN_SOURCES}
+    missing_since, failures = None, 0
+    with tempfile.TemporaryDirectory() as tmp:
+        shot = Path(tmp) / "screen.png"
+        while not stop["now"]:
+            try:
+                eng.read_commands()
+                if time.monotonic() - eng.reloaded > 60:
+                    eng.reload()
+                wins = capture.windows()
+                if wins and not any(w["title"] for w in wins):
+                    event("PROBLEM", "can't read window titles: Screen Recording is off for ClientRequest", alert=True)
+                for src in SCREEN_SOURCES:
+                    if src not in eng.state.sources:
+                        continue
+                    win = capture.pick(wins, cfg["sources"][src] if "sources" in cfg else cfg["windows"])
+                    if src == "meet":
+                        missing_since = None if win else (missing_since or time.monotonic())
+                        if not win and time.monotonic() - missing_since > 30:
+                            event("WAIT", "no meeting window: open Google Meet (or Zoom or Teams) in front", alert=bool(windows_seen["meet"]), every=600)
+                    if not win:
+                        windows_seen[src] = None
+                        continue
+                    if windows_seen[src] != win["title"]:
+                        windows_seen[src] = win["title"]
+                        event("OK", f"watching the {NAMES[src]}: {win['app']} - {win['title'][:50]}", every=0)
+                    if not capture.snapshot(win["id"], shot):
+                        continue
+                    first = not eng.steady[src].acted
+                    text = eng.steady[src].feed(capture.read_text(shot))
+                    if text:
+                        eng.screen(src, text, shot.read_bytes(), first=first)
+                if "data" in eng.state.sources:
+                    eng.notes(notes.changes())
+                failures = 0
+            except KeyboardInterrupt:
+                break
+            except Exception as exc:  # noqa: BLE001 - one bad frame or a network blip must not stop the watcher
+                failures += 1
+                log(f"error: {type(exc).__name__}: {str(exc)[:200]}")
+                why = "can't reach AWS" if any(w in f"{type(exc).__name__} {exc}" for w in ("Endpoint", "Credential", "Token", "Throttl", "AccessDenied", "Connect")) else "a step failed"
+                event("PROBLEM", f"{why}: {str(exc)[:120]}", alert=True)
+                time.sleep(min(10 * failures, 60))
+            time.sleep(cfg["interval_seconds"])
+    event("OK", "watching stopped", every=0)
+    return 0

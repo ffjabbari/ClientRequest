@@ -1,0 +1,170 @@
+"""iteration.001: DailyNotes and DailyDocuments as inputs, Fred's commands (. .. @ @@), rules in SSM, manual mode, the UI."""
+import json
+import urllib.request
+import pytest
+from clientrequest import commands, detect, engine, rules as R, sources
+from clientrequest.watch import Brain
+from test_clientrequest import fake_check, fake_draft, SQL
+
+
+@pytest.fixture
+def eng(tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "COMMANDS_FILE", tmp_path / "commands.jsonl")
+    monkeypatch.setattr(engine, "STATE_FILE", tmp_path / "state.json")
+    monkeypatch.setattr(engine, "STATE", tmp_path)
+    said = []
+    monkeypatch.setattr(engine, "event", lambda kind, text, alert=False, every=300: said.append(f"{kind}: {text}"))
+    prompts = []
+    write = lambda p, i: prompts.append(p) or fake_draft(SQL)(p, i)  # noqa: E731
+    brain = Brain(tmp_path / "Output", fake_check("sql", "Teachers by department"), write, 0.97, tmp_path / "done.json")
+    cfg = {"stable_snapshots": 1, "min_text_chars": 5, "my_names": ["Fred Jabbari"]}
+    e = engine.Engine(cfg, brain, R.MemoryStore(), opener=None, alert=lambda *a: None)
+    e.said, e.prompts = said, prompts
+    return e
+
+
+def test_command_lines_are_recognized_and_ordinary_text_is_not():
+    assert commands.parse(".") == (".", "") and commands.parse("..") == ("..", "") and commands.parse("@@") == ("@@", "")
+    assert commands.parse(". sql") == (".", "sql") and commands.parse("  .. always add comments ") == ("..", "always add comments")
+    assert commands.parse("@ notes") == ("@", "notes")
+    for not_cmd in ("...", ".NET is fine", "@home", "Write a SQL. Thanks", "", "a . b"):
+        assert commands.parse(not_cmd) is None, not_cmd
+    cmds, rest = commands.commands_in("Client wants teachers by department\n. sql\nmore notes")
+    assert cmds == [(".", "sql")] and rest == "Client wants teachers by department\nmore notes"
+
+
+def test_rules_are_checked_before_saving():
+    s = R.MemoryStore()
+    assert s.put("mysql", {"does": "instruct", "text": "Use MySQL 8", "applies_to": ["sql", "bogus"]})["applies_to"] == ["sql"]
+    for name, bad in (("Bad Name", {"does": "draft", "kind": "sql"}), ("x", {"does": "fly"}), ("x", {"does": "draft", "kind": "excel"}),
+                      ("x", {"does": "when", "mode": "sometimes"}), ("x", {"does": "instruct", "text": ""}), ("loop", {"does": "list", "items": ["loop"]})):
+        with pytest.raises(R.RuleError):
+            s.put(name, bad)
+    with pytest.raises(R.RuleError):
+        s.delete("default")
+    assert R.expand(["default"], s.load()) == ["manual"]
+
+
+def test_a_session_starts_manual_and_a_request_waits_for_a_dot(eng):
+    assert eng.state.mode == "manual"
+    eng.candidate("notes", "Client wants a SQL of teachers by department", None, fresh="Client wants a SQL of teachers by department")
+    assert eng.state.pending["source"] == "notes" and any(s.startswith("PENDING: DailyNotes") for s in eng.said)
+    assert not (eng.brain.out / "SQL.sql").exists()
+    eng.command(".", "")
+    assert (eng.brain.out / "SQL.sql").exists() and eng.state.pending is None
+    line = (eng.brain.out / "requests.log").read_text()
+    assert line.startswith("SQL: ") and "(DailyNotes) Teachers by department" in line
+
+
+def test_dot_rule_forces_the_kind_and_instructions_reach_the_draft(eng):
+    eng.brain.check = lambda p, i: '{"request": false}'  # the model isn't sure; Fred is
+    eng.command(".", "use PostgreSQL window functions")
+    eng.command(".", "postgres")
+    eng.candidate("meet", "screen", None, chat="teachers by department with counts")
+    eng.command(".", "react")
+    assert (eng.brain.out / "REACT.jsx").exists()
+    p = eng.prompts[-1]
+    assert "use PostgreSQL window functions" in p and "Use PostgreSQL syntax" not in p  # postgres applies to SQL only
+    eng.candidate("meet", "screen", None, chat="teachers by department as a query")
+    eng.command(".", "sql")
+    assert "Use PostgreSQL syntax" in eng.prompts[-1] and "use PostgreSQL window functions" in eng.prompts[-1]
+
+
+def test_double_dot_uses_only_the_defaults_and_saves_new_defaults(eng):
+    eng.command(".", "use MySQL")
+    eng.candidate("meet", "screen", None, chat="write a sql of teachers")
+    eng.command("..", "")
+    assert "use MySQL" not in eng.prompts[-1]
+    eng.command("..", "always add a comment on every column")
+    name = [n for n in eng.rules if n.startswith("always-add")][0]
+    assert name in R.expand(["default"], eng.rules) and eng.store.rules[name]["does"] == "instruct"
+    eng.command("..", "auto")
+    assert eng.state.mode == "auto" and R.expand(["default"], eng.rules).count("manual") == 0
+    eng.command(".", "rule mysql8: Use MySQL 8 syntax")
+    assert eng.rules["mysql8"]["text"] == "Use MySQL 8 syntax" and "mysql8" not in R.expand(["default"], eng.rules)
+
+
+def test_auto_mode_drafts_at_once_and_at_narrows_the_inputs(eng):
+    eng.command(".", "auto")
+    eng.command("@", "notes")
+    assert eng.state.sources == ["notes"]
+    eng.candidate("meet", "screen", None, chat="write a sql of all teachers")
+    assert not (eng.brain.out / "SQL.sql").exists()  # the meeting is not being watched now
+    eng.candidate("notes", "a SQL of all teachers by department", None, fresh="a SQL of all teachers by department")
+    assert (eng.brain.out / "SQL.sql").exists()
+    eng.command("@@", "")
+    assert eng.state.sources == list(commands.ALL_SOURCES)
+
+
+def test_commands_in_the_meeting_chat_count_only_from_fred(eng):
+    mine = "In-call messages\n11:04PM\nwrite a sql of all teachers\n11:05PM\n. sql\nSend a message"
+    eng.candidate("meet", "x", None, chat="write a sql of all teachers")
+    eng.screen("meet", mine, None)
+    assert (eng.brain.out / "SQL.sql").exists()
+    theirs = "In-call messages\nAlex Kim 11:07 PM\n. auto\nSend a message"
+    eng.screen("meet", theirs, None)
+    assert eng.state.mode == "manual" and any("a command from Alex Kim was ignored" in s for s in eng.said)
+    assert detect.chat_message(theirs, ["Fred Jabbari"]) == (". auto", "Alex Kim")
+
+
+def test_dot_with_nothing_seen_says_so(eng):
+    eng.command(".", "")
+    assert any(s.startswith("SKIPPED: nothing to draft yet") for s in eng.said)
+
+
+def test_terminal_and_ui_commands_arrive_through_the_commands_file(eng):
+    engine.send(". auto", "terminal")
+    engine.send("reload", "ui")
+    eng.read_commands()
+    assert eng.state.mode == "auto" and any("(terminal): mode: auto" in s for s in eng.said)
+    st = json.loads(engine.STATE_FILE.read_text())
+    assert st["mode"] == "auto" and "sql" in st["rules"]
+
+
+def test_labeled_notes_report_only_added_lines():
+    notes = [{"id": "n1", "title": "Acme call", "body": "intro", "labels": ["clientrequest"]}, {"id": "n2", "title": "groceries", "labels": []}]
+    ln = sources.LabeledNotes(lambda: notes, every=0)
+    assert ln.changes(0) == []  # what was there at the start is the baseline
+    notes[0] = {**notes[0], "body": "intro\nThey want a SQL of teachers by department\n. sql"}
+    ch = ln.changes(1)
+    assert len(ch) == 1 and ch[0]["new"] == "They want a SQL of teachers by department\n. sql"
+    assert ln.changes(2) == []
+
+
+def test_notes_changes_run_their_commands(eng):
+    eng.notes([{"note_id": "n1", "title": "Acme", "new": "They want a SQL of teachers by department\n. sql", "text": "Acme\nThey want..."}])
+    assert (eng.brain.out / "SQL.sql").exists() and "(DailyNotes label)" in (eng.brain.out / "requests.log").read_text()
+
+
+def test_the_ui_lists_saves_runs_and_deletes_rules(tmp_path, monkeypatch):
+    from clientrequest import ui
+    monkeypatch.setattr(engine, "COMMANDS_FILE", tmp_path / "commands.jsonl")
+    monkeypatch.setattr(engine, "STATE_FILE", tmp_path / "state.json")
+    monkeypatch.setattr(engine, "STATE", tmp_path)
+    monkeypatch.setattr(ui, "EVENTS", tmp_path / "events.log")
+    srv, link = ui.serve({"output_dir": "Output", "ui_port": 0}, R.MemoryStore(), port=0)
+    base, token = link.split("/#token=")
+    def call(method, path, body=None, tok=token):
+        req = urllib.request.Request(base + path, method=method, data=json.dumps(body).encode() if body else None,
+                                     headers={"x-token": tok, "content-type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+    try:
+        assert call("GET", "/api/state", tok="wrong")[0] == 403
+        code, st = call("GET", "/api/state")
+        assert code == 200 and "postgres" in st["rules"] and st["defaults"] == ["manual"]
+        assert call("POST", "/api/rules", {"name": "mysql", "rule": {"does": "instruct", "text": "Use MySQL 8"}, "default": True})[0] == 200
+        assert "mysql" in call("GET", "/api/state")[1]["defaults"]
+        assert call("POST", "/api/rules", {"name": "Bad!", "rule": {"does": "draft"}})[0] == 400
+        assert call("POST", "/api/command", {"line": ". sql"})[0] == 200 and call("POST", "/api/command", {"line": "sql"})[0] == 400
+        assert json.loads((tmp_path / "commands.jsonl").read_text().splitlines()[-1]) == {"line": ". sql", "from": "ui"}
+        assert call("DELETE", "/api/rules/mysql")[0] == 200 and "mysql" not in call("GET", "/api/state")[1]["defaults"]
+        assert call("DELETE", "/api/rules/default")[0] == 400
+        assert call("POST", "/api/open", {"file": "../config.json"})[0] == 400
+        with urllib.request.urlopen(base + "/", timeout=5) as r:
+            assert b"ClientRequest" in r.read()
+    finally:
+        srv.shutdown()

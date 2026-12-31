@@ -82,7 +82,29 @@ def last_chat_message(text: str, names: list[str] | None = None) -> str | None:
             break
         out.append(x)
     msg = " ".join(out).strip()
-    return msg if len(msg) >= 8 else None
+    return msg if len(msg) >= 8 or msg.startswith((".", "@")) else None  # a short message can still be a command (". sql")
+
+
+NAMED_STAMP = re.compile(r"^\s*(?P<who>[A-Z][\w'.-]*(?: [A-Z][\w'.-]*){0,3})\s+\d{1,2}[:.]\d{2}\s?(AM|PM|am|pm)?\s*$")
+NAME_LINE = re.compile(r"^[A-Z][\w'.-]*(?: [A-Z][\w'.-]*){0,3}$")
+
+
+def chat_message(text: str, names: list[str] | None = None) -> tuple[str | None, str | None]:
+    """The newest chat message (as last_chat_message) and who sent it, if the screen shows a name with it ("Alex Kim 11:05 PM", or a
+    name on the line above the time). None as the sender means it couldn't tell (Meet shows no name on your own messages)."""
+    lines = [x.strip() for x in text.splitlines()]
+    plain = [i for i, x in enumerate(lines) if STAMP.match(x)]
+    named = [i for i, x in enumerate(lines) if NAMED_STAMP.match(x)]
+    if named and (not plain or named[-1] > plain[-1]):
+        i = named[-1]
+        who = NAMED_STAMP.match(lines[i]).group("who")
+        rest = "\n".join(["00:00"] + lines[i + 1:])
+        return last_chat_message(rest, names), who
+    msg = last_chat_message(text, names)
+    if not msg or not plain:
+        return msg, None
+    above = lines[plain[-1] - 1] if plain[-1] > 0 else ""
+    return msg, (above if NAME_LINE.match(above) and len(above.split()) >= 2 else None)
 
 
 def new_lines(before: str, after: str) -> str:

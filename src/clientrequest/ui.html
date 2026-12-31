@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>ClientRequest</title>
+<style>
+:root{--navy:#0c2340;--blue:#0073cf;--amber:#e8a020;--bg:#f4f7fb;--line:#e2e8f0;--grey:#64748b;--red:#b91c1c;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#1e293b}
+nav{background:var(--navy);color:#fff;padding:10px 20px;display:flex;gap:16px;align-items:center}nav b{font-size:15px}nav span{color:#9fc3ea;font-size:12px}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.wide{grid-column:1/-1}
+h2{margin:0 0 8px;font-size:15px;color:var(--navy)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;background:var(--navy);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}button.ghost{background:#e8eef7;color:var(--navy)}
+button.on{background:var(--amber);color:var(--navy);font-weight:600}button.danger{background:#fee2e2;color:var(--red)}button.link{background:none;color:var(--blue);padding:0 4px}
+input,select,textarea{font:inherit;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}input.cmd{flex:1;min-width:240px;font-family:ui-monospace,Menlo,monospace}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--navy);background:#e8eef7;padding:5px 8px}td{border-top:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.tag{font-size:11px;border-radius:999px;padding:1px 8px;background:#e8eef7;color:var(--navy)}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.pending{background:#fff7e6;border:1px solid var(--amber);border-radius:8px;padding:8px 10px;margin-top:8px}.muted{color:var(--grey)}
+.log{max-height:280px;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap}.log div{border-top:1px solid #f1f5f9;padding:2px 0}
+.k-PROBLEM{color:var(--red)}.k-RULE{color:var(--blue)}.k-PENDING{color:#8a5a00}.k-OK{color:var(--green)}
+.err{background:#fee2e2;color:var(--red);border-radius:8px;padding:8px 12px;margin:10px 16px 0}.help{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:0}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style></head><body>
+<nav><b>ClientRequest</b><span id="sub">session</span></nav>
+<div id="err" class="err" hidden></div>
+<main>
+  <section class="panel">
+    <h2>Session</h2>
+    <div class="row">When: <button id="m-manual" class="ghost">Manual (draft on .)</button><button id="m-auto" class="ghost">Auto</button></div>
+    <div class="row" style="margin-top:8px">Inputs: <span id="sources"></span><button class="ghost" id="allsrc">All (@@)</button></div>
+    <div class="row muted" style="margin-top:6px" id="sess"></div>
+    <div id="pending"></div>
+  </section>
+  <section class="panel">
+    <h2>Command</h2>
+    <div class="row"><input class="cmd" id="cmd" placeholder=". sql    . use PostgreSQL    .. always add comments    @ notes    @@" autocomplete="off">
+      <button id="send">Send</button></div>
+    <div class="row" style="margin-top:8px"><button class="ghost" data-c=".">.</button><button class="ghost" data-c=". sql">. sql</button><button class="ghost" data-c=". program">. program</button>
+      <button class="ghost" data-c=". react">. react</button><button class="ghost" data-c="..">..</button><button class="ghost" data-c=". status">. status</button></div>
+    <p class="muted" style="margin:8px 0 0">The same commands work in the session terminal, your Meet chat, a DailyNotes note, a Google Doc or Word: a line that starts with . .. @ or @@.</p>
+  </section>
+  <section class="panel wide">
+    <h2>Rules <span class="muted">(saved in SSM, under /clientrequest/rules/)</span></h2>
+    <table><thead><tr><th>Name</th><th>Does</th><th>Details</th><th>Default</th><th></th></tr></thead><tbody id="rules"></tbody></table>
+    <h2 style="margin-top:12px">New rule</h2>
+    <div class="row">
+      <input id="r-name" placeholder="name (e.g. mysql)" size="14">
+      <select id="r-does"></select>
+      <select id="r-kind"></select>
+      <select id="r-mode"><option>manual</option><option>auto</option></select>
+      <input id="r-text" placeholder="instruction (e.g. Use MySQL 8 syntax)" style="flex:1;min-width:200px">
+      <input id="r-items" placeholder="rules in the list, comma separated" style="flex:1;min-width:160px">
+      <span id="r-applies"></span>
+      <label><input type="checkbox" id="r-default"> default</label>
+      <button id="r-save">Save rule</button>
+    </div>
+  </section>
+  <section class="panel"><h2>Recent drafts</h2><div class="log" id="drafts"></div></section>
+  <section class="panel"><h2>Activity</h2><div class="log" id="events"></div></section>
+  <section class="panel wide"><h2>Commands</h2><pre class="help" id="help"></pre></section>
+</main>
+<script>
+const token = new URLSearchParams(location.hash.slice(1)).get('token') || sessionStorage.getItem('crt') || ''
+if (token) sessionStorage.setItem('crt', token)
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'x-token': token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(d.error || `error ${r.status}`)
+  return d
+}
+function oops(e) { $('err').textContent = e.message; $('err').hidden = false; setTimeout(() => { $('err').hidden = true }, 6000) }
+const send = (line) => api('POST', '/api/command', { line }).then(() => setTimeout(load, 900)).catch(oops)
+function details(r) {
+  if (r.does === 'draft') return `kind: <b>${esc(r.kind)}</b>`
+  if (r.does === 'when') return `mode: <b>${esc(r.mode)}</b>`
+  if (r.does === 'list') return `rules: ${esc((r.items || []).join(', ') || '(none)')}`
+  return `${esc(r.text)}${r.applies_to && r.applies_to.length ? ` <span class="tag">${esc(r.applies_to.join(', '))}</span>` : ' <span class="tag">all kinds</span>'}`
+}
+let S = null
+function render(s) {
+  S = s
+  $('sub').textContent = `mode ${s.mode || '?'} · updated ${s.updated || 'not yet (start a session)'}`
+  $('m-manual').className = s.mode === 'manual' ? 'on' : 'ghost'; $('m-auto').className = s.mode === 'auto' ? 'on' : 'ghost'
+  const all = ['meet', 'notes', 'doc', 'data'], names = { meet: 'Meeting', notes: 'DailyNotes', doc: 'Docs / Word', data: 'Notes labeled ClientRequest' }
+  $('sources').innerHTML = all.map((x) => `<label><input type="checkbox" data-s="${x}" ${(s.sources || all).includes(x) ? 'checked' : ''}> ${names[x]}</label>`).join(' ')
+  $('sess').textContent = `Session rules: ${(s.session_rules || []).join(', ') || 'none'} · instructions: ${(s.instructions || []).join(' | ') || 'none'}`
+  $('pending').innerHTML = s.pending ? `<div class="pending"><b>Waiting to draft</b> (${esc(s.pending.source)}): ${esc(s.pending.words)}<div class="row" style="margin-top:6px">
+    <button data-c=".">Draft it (.)</button><button class="ghost" data-c=". sql">as SQL</button><button class="ghost" data-c=". program">as program</button><button class="ghost" data-c=". react">as React</button></div></div>` : ''
+  const def = new Set(s.defaults || [])
+  $('rules').innerHTML = Object.entries(s.rules || {}).sort().map(([n, r]) => `<tr><td><b>${esc(n)}</b><div class="muted">${esc(r.about || '')}</div></td>
+    <td><span class="tag">${esc(r.does)}</span></td><td>${details(r)}</td>
+    <td>${n === 'default' ? '<span class="muted">the list itself</span>' : `<input type="checkbox" data-d="${esc(n)}" ${def.has(n) ? 'checked' : ''}>`}</td>
+    <td>${n === 'default' ? '' : `<button class="link" data-c=". ${esc(n)}">run</button><button class="link" data-del="${esc(n)}">delete</button>`}</td></tr>`).join('')
+  $('drafts').innerHTML = (s.drafts || []).map((l) => { const f = (l.match(/ (Output\/History\/\S+):/) || [])[1]; return `<div>${esc(l)} ${f ? `<button class="link" data-open="${esc(f)}">open</button>` : ''}</div>` }).join('') || '<span class="muted">No drafts yet.</span>'
+  $('events').innerHTML = (s.events || []).map((l) => `<div class="k-${esc(l.split(':')[0])}">${esc(l)}</div>`).join('') || '<span class="muted">Nothing yet.</span>'
+  $('help').textContent = s.help || ''
+  if (!$('r-does').options.length) {
+    $('r-does').innerHTML = (s.does || []).map((d) => `<option>${d}</option>`).join('')
+    $('r-kind').innerHTML = (s.kinds || []).map((k) => `<option>${k}</option>`).join('')
+    $('r-applies').innerHTML = 'for: ' + (s.kinds || []).map((k) => `<label><input type="checkbox" data-a="${k}"> ${k}</label>`).join(' ')
+    $('r-does').value = 'instruct'; fields()
+  }
+}
+function fields() {
+  const d = $('r-does').value
+  $('r-kind').hidden = d !== 'draft'; $('r-mode').hidden = d !== 'when'; $('r-text').hidden = d !== 'instruct'; $('r-applies').hidden = d !== 'instruct'; $('r-items').hidden = d !== 'list'
+}
+async function load() { try { render(await api('GET', '/api/state')) } catch (e) { oops(e) } }
+document.addEventListener('click', (e) => {
+  const t = e.target
+  if (t.dataset.c) send(t.dataset.c)
+  if (t.dataset.del && confirm(`Delete rule ${t.dataset.del}?`)) api('DELETE', `/api/rules/${t.dataset.del}`).then(load).catch(oops)
+  if (t.dataset.open) api('POST', '/api/open', { file: t.dataset.open }).catch(oops)
+})
+document.addEventListener('change', (e) => {
+  const t = e.target
+  if (t.dataset.d) api('POST', '/api/default', { name: t.dataset.d, on: t.checked }).then(load).catch(oops)
+  if (t.dataset.s) { const on = [...document.querySelectorAll('[data-s]')].filter((x) => x.checked).map((x) => x.dataset.s); send(on.length === 4 ? '@@' : `@ ${on.join(' ')}`) }
+  if (t.id === 'r-does') fields()
+})
+$('m-manual').onclick = () => send('. manual'); $('m-auto').onclick = () => send('. auto'); $('allsrc').onclick = () => send('@@')
+$('send').onclick = () => { const v = $('cmd').value.trim(); if (v) { send(v); $('cmd').value = '' } }
+$('cmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('send').click() })
+$('r-save').onclick = () => {
+  const d = $('r-does').value, rule = { does: d, about: 'made in the UI' }
+  if (d === 'draft') rule.kind = $('r-kind').value
+  if (d === 'when') rule.mode = $('r-mode').value
+  if (d === 'instruct') { rule.text = $('r-text').value; rule.applies_to = [...document.querySelectorAll('[data-a]')].filter((x) => x.checked).map((x) => x.dataset.a) }
+  if (d === 'list') rule.items = $('r-items').value.split(',').map((x) => x.trim()).filter(Boolean)
+  api('POST', '/api/rules', { name: $('r-name').value, rule, default: $('r-default').checked }).then(() => { $('r-name').value = ''; $('r-text').value = ''; load() }).catch(oops)
+}
+load(); setInterval(load, 3000)
+</script>
+</body></html>

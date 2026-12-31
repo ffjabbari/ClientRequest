@@ -221,11 +221,56 @@ card("007", "roadmap", "🗺", "Built and designed", "Roadmap", "ClientRequest: 
           ["Better reading", "Claude as the drafting model", "Account approval step", "Same tests pass with the new model"],
       ]))])
 
+card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations",
+     "ClientRequest grows one iteration at a time; each one is an update to ClientRequest, a new tool that works with it, or a link to the Daily apps.",
+     "iteration.001: DailyNotes and documents as inputs, a command language, rules configured in SSM, and the ClientRequest UI.",
+     [("i001", "iteration.001: DailyNotes and DailyDocuments integration", ul([
+         "One program: clientrequest.py runs a session (session.py and start-watch.py call it).",
+         "More inputs: the meeting chat or shared screen, a DailyNotes page and a Google Docs or Word window on screen (read as you type), and "
+         "DailyNotes notes labeled ClientRequest (read from DailyNotes itself, exact text). Only newly added lines count.",
+         "Manual by default: a request seen on any input waits as PENDING until Fred types a dot; auto drafts at once. Changed by configuration.",
+         "A command language, typed anywhere ClientRequest reads, and rules in SSM that the commands run.",
+         "The ClientRequest UI on the Mac shows and programs all of it.",
+     ])), ("commands", "Commands", table(["Type", "Does", "Example"], [
+         [".", "Draft the current request now, with the active rules", "."],
+         [". rule", "Run a rule", ". sql · . react · . postgres · . auto"],
+         [". English", "An instruction for this session's drafts", ". use window functions"],
+         ["..", "Draft now with the default rules only", ".."],
+         [".. rule / .. English", "Add to the defaults, or save the words as a new default rule", ".. always comment every column"],
+         [". rule NAME: TEXT", "Save an instruction rule (.. also makes it a default)", ". rule mysql8: Use MySQL 8 syntax"],
+         ["@ input / @@", "Watch only some inputs / all of them", "@ notes · @ meet doc · @@"],
+         [". help · . rules · . status", "Show the commands, the rules, the session", ". status"],
+     ]) + note("Commands in the meeting chat count only when Fred sent them: a client typing a dot can't steer the session.")),
+      ("rules", "Rules (configured, not coded)", table(["Kind", "Holds", "Built-in examples"], [
+          ["draft", "a kind of draft", "sql, program, react"],
+          ["instruct", "words added to drafts, for some kinds or all", "postgres (SQL in PostgreSQL, with indexes)"],
+          ["when", "manual or auto", "manual, auto"],
+          ["list", "several rules; default is the list every session starts with", "default: manual"],
+      ]) + ul(["Each rule is one setting in SSM, with its history; Terraform creates the built-in ones once and never overwrites Fred's changes.",
+               "A malformed rule is skipped, never fatal; if SSM can't be reached the session runs on the built-in defaults and says so."])),
+      ("ui", "The ClientRequest UI", ul([
+          "Opens with each session, on the Mac only, behind a one-time link.",
+          "Session: manual or auto, which inputs are watched, this session's rules and instructions, and the request waiting to be drafted, "
+          "with buttons to draft it as SQL, a program or React.",
+          "Rules: every rule with what it does; create, delete, run, and choose the defaults.",
+          "A command box, the recent drafts (each opens in the editor), and the activity log.",
+      ])), ("tests", "Tested", ul([
+          "12 new unit tests: command parsing, rule checks, manual and auto, forced kinds, instructions reaching the draft, defaults-only drafts, "
+          "saved defaults, inputs narrowed with @, commands from other chat participants ignored, labeled notes, and the UI's endpoints.",
+          "Live: rules read from SSM, terminal commands, the UI, and a labeled note that waited as PENDING and became a SQL draft on . sql.",
+      ])), ("next", "Next iterations (ideas)", ul([
+          "Send each draft back into DailyNotes, so it is on the phone.",
+          "Use the client's earlier meetings and documents as context, so drafts use their real table names.",
+          "Link each request to the DailyCalendar event of the meeting.",
+          "Phase 2 from the roadmap: generate, build, test, demo and document a confirmed draft.",
+      ]))])
+
 card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to run a session (private)",
      "Start it before the client joins, read one line per request, and know what to do when something is off.",
      "Start a session, the commands, the Kiro chat log, and what to check when a request doesn't appear.",
      [("start", "Start a session", ul([
-         "!In any terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/session.py</code> (it switches to the project's Python by itself).",
+         "!In any terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code> (session.py is the same; it switches to the project's Python by itself).",
+         "It opens the ClientRequest UI and takes commands typed in the terminal: . sql, . use PostgreSQL, .., @ notes, @@, . help. Manual mode: a request waits as PENDING until you type a dot.",
          "The watcher runs as a macOS background service, started through a small launcher called ClientRequest. The first time ever, macOS shows its prompt and the Screen Recording page: turn on ClientRequest; the session continues by itself.",
          "It checks Screen Recording, the meeting window and Bedrock, starts the watcher and keeps it running, and prints one line per event.",
          "Start it a few minutes before the client joins; a PROBLEM line before the meeting is easy to fix. Ctrl-C ends the session.",
@@ -236,6 +281,8 @@ card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to
           ["SQL: / PROGRAM: / REACT:", "A draft was written: time, the History file, the request (the latest is also in Output/)"],
           ["OK:", "Started, can see the meeting, AWS answers"],
           ["WAIT:", "No meeting window: bring Meet, Zoom or Teams to the front"],
+          ["PENDING:", "A request was seen (manual mode): type . to draft it, or . sql / . program / . react"],
+          ["RULE:", "A command ran, and what it did"],
           ["SKIPPED:", "New text was checked and did not look like a request (rephrase it with SQL, program or React)"],
           ["PROBLEM:", "Something needs you; it also pops up as a Mac notification"],
       ])), ("chat", "In a Kiro chat", ul([
@@ -243,7 +290,8 @@ card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to
           "!It runs <code>.venv/bin/python scripts/start-watch.py --next 840</code>. The first time, click Always allow (All workspaces).",
           "The drafts, the editor tabs and the notifications never depend on the chat.",
       ])), ("commands", "Commands", table(["Command (in the repo)", "Does"], [
-          [".venv/bin/python scripts/session.py", "A client session (the one to use)"],
+          ["python3 scripts/clientrequest.py", "A client session (the one to use); session.py is the same"],
+          ["python3 scripts/clientrequest.py ui", "Only the UI (rules and commands), without a session"],
           [".venv/bin/python scripts/start-watch.py --check", "Screen permission, meeting window, Bedrock"],
           [".venv/bin/python scripts/start-watch.py --status", "Running? The last log lines"],
           [".venv/bin/python scripts/start-watch.py --stop", "Stop a background watcher"],
@@ -285,7 +333,7 @@ INDEX = """<!DOCTYPE html>
   <div class="info-box">
     <h3>How to read these cards</h3>
     <p>Card 001 is the idea, 002 the architecture, 003 how a request is recognized, 004 the Output folder, 005 safety and cost, 006 the tests,
-    007 the roadmap.{extra} By Fred Jabbari, FFJ Consulting LLC.</p>
+    007 the roadmap, 009 the iterations.{extra} By Fred Jabbari, FFJ Consulting LLC.</p>
   </div>
   <div class="cards-grid">
 {tiles}  </div>
@@ -325,7 +373,7 @@ def main() -> int:
     old = DOCS / "001-design.html"
     if old.exists():
         old.unlink()  # replaced by cards 001 to 007
-    write(DOCS, CARDS, "", " Card 008 is the Startup card: how to run a session.")
+    write(DOCS, CARDS, "", " Card 009 lists the iterations. Card 008 is the Startup card: how to run a session.")
     print(f"Docs/: {len(CARDS)} cards")
     return 0
 

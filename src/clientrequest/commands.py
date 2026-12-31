@@ -1,0 +1,155 @@
+"""Fred's commands (iteration.001). A line that starts with a prefix, typed anywhere ClientRequest reads: the session terminal, the UI,
+the meeting chat (Fred's own messages only), a DailyNotes note, a Google Doc or a Word document.
+  .                  do it now: draft the current request with the active rules
+  . <rule>           run a rule (sql, react, postgres, auto, manual, ...)
+  . <English>        an instruction for the drafts, kept for this session
+  ..                 do it now with the default rules only
+  .. <rule>          add the rule to the defaults (every session)
+  .. <English>       save the instruction as a rule and add it to the defaults
+  . rule NAME: TEXT  save an instruction rule NAME (.. also adds it to the defaults)
+  @ <source>         watch only that input: meet, notes, doc, data
+  @@                 watch every input
+  . help / . rules / . status   show the commands, the rules, or what the session is doing
+"""
+from __future__ import annotations
+import re
+from dataclasses import dataclass, field
+from clientrequest.rules import KINDS, NAME, RuleError, expand
+
+LINE = re.compile(r"^\s*(\.\.|@@|\.|@)(?:\s+(.*?))?\s*$")
+SOURCES = {"meet": "meet", "meeting": "meet", "chat": "meet", "zoom": "meet", "teams": "meet", "notes": "notes", "note": "notes",
+           "dailynotes": "notes", "doc": "doc", "docs": "doc", "document": "doc", "word": "doc", "google": "doc", "data": "data", "label": "data"}
+ALL_SOURCES = ("meet", "notes", "doc", "data")
+
+
+def parse(line: str) -> tuple[str, str] | None:
+    """(prefix, argument) for a command line, else None. Ordinary text ("...", ".NET", "@home") is not a command."""
+    m = LINE.match(line or "")
+    if not m:
+        return None
+    prefix, arg = m.group(1), (m.group(2) or "").strip()
+    if line.strip().startswith(("...", ".@")) or (arg and not line.strip()[len(prefix):][:1].isspace()):
+        return None
+    return prefix, arg
+
+
+def commands_in(text: str) -> tuple[list[tuple[str, str]], str]:
+    """The command lines in a piece of text, and the rest of the text (the possible request)."""
+    cmds, rest = [], []
+    for ln in text.splitlines():
+        c = parse(ln)
+        (cmds.append(c) if c else rest.append(ln))
+    return cmds, "\n".join(rest)
+
+
+@dataclass
+class State:
+    """What the session is doing now; written to .clientrequest/state.json for the UI and the terminal."""
+    mode: str = "manual"
+    sources: list = field(default_factory=lambda: list(ALL_SOURCES))
+    session_rules: list = field(default_factory=list)      # rule names applied in this session
+    instructions: list = field(default_factory=list)       # English instructions given in this session
+    pending: dict | None = None                            # the newest request seen but not drafted (manual mode)
+
+    def as_dict(self) -> dict:
+        return {"mode": self.mode, "sources": self.sources, "session_rules": self.session_rules, "instructions": self.instructions,
+                "pending": {k: v for k, v in (self.pending or {}).items() if k != "image"} or None}
+
+
+def start(rules: dict) -> State:
+    """A new session from the default list: its when-rule sets the mode (manual unless configured otherwise)."""
+    st = State()
+    for n in expand(["default"], rules):
+        if rules[n]["does"] == "when":
+            st.mode = rules[n]["mode"]
+    return st
+
+
+def instructions_for(kind: str, st: State, rules: dict, defaults_only: bool = False) -> list[str]:
+    """The instructions a draft of this kind gets: default instruct rules, then (unless defaults_only) this session's rules and words."""
+    names = expand(["default"], rules) + ([] if defaults_only else expand(st.session_rules, rules))
+    out = []
+    for n in dict.fromkeys(names):
+        r = rules.get(n, {})
+        if r.get("does") == "instruct" and (not r["applies_to"] or kind in r["applies_to"]) and r["text"] not in out:
+            out.append(r["text"])
+    return out + ([] if defaults_only else [i for i in st.instructions if i not in out])
+
+
+def slug(text: str, rules: dict) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:24].strip("-") or "rule"
+    base = base if base[0].isalpha() else f"r-{base}"
+    name, n = base, 2
+    while name in rules:
+        name, n = f"{base}-{n}", n + 1
+    return name
+
+
+def run(prefix: str, arg: str, st: State, rules: dict, store) -> dict:
+    """Apply one command. Returns {"say": what to tell Fred, "draft": None or {"kind": forced kind or None, "defaults_only": bool}}."""
+    word = arg.split(":", 1)[0].strip().lower() if arg else ""
+    if prefix in ("@", "@@"):
+        if prefix == "@@" or not arg:
+            st.sources = list(ALL_SOURCES)
+            return {"say": "watching every input: meeting chat, DailyNotes, documents, and notes labeled ClientRequest"}
+        wanted = [SOURCES[w] for w in re.findall(r"[a-z]+", arg.lower()) if w in SOURCES]
+        if not wanted:
+            return {"say": f"unknown input {arg!r}: use meet, notes, doc or data"}
+        st.sources = list(dict.fromkeys(wanted))
+        return {"say": f"watching only: {', '.join(st.sources)}"}
+    keep = prefix == ".."
+    if not arg:
+        return {"say": "drafting now" + (" with the default rules only" if keep else ""), "draft": {"kind": None, "defaults_only": keep}}
+    if word in ("help", "rules", "status") and ":" not in arg:
+        return {"say": word, "show": word}
+    m = re.match(r"(?i)^rule\s+([a-z][a-z0-9-]{0,30})\s*:\s*(.+)$", arg)
+    if m:
+        name, text = m.group(1).lower(), m.group(2).strip()
+        try:
+            store.put(name, {"does": "instruct", "text": text, "applies_to": [], "about": "saved from a command"})
+        except RuleError as exc:
+            return {"say": f"not saved: {exc}"}
+        rules[name] = store.rules[name]
+        st.session_rules.append(name)
+        return {"say": f"saved rule {name}" + _add_default(name, rules, store, keep)}
+    if NAME.match(word) and word in rules and word == arg.strip().lower():
+        r = rules[word]
+        extra = _add_default(word, rules, store, keep) if keep else ""
+        if r["does"] == "draft":
+            return {"say": f"drafting now as {r['kind'].upper()}{extra}", "draft": {"kind": r["kind"], "defaults_only": False}}
+        if r["does"] == "when":
+            st.mode = r["mode"]
+            return {"say": f"mode: {r['mode']} ({'drafts as soon as a request appears' if r['mode'] == 'auto' else 'drafts when you type .'}){extra}"}
+        st.session_rules.append(word)
+        if r["does"] == "list":
+            for n in expand([word], rules):
+                if rules[n]["does"] == "when":
+                    st.mode = rules[n]["mode"]
+        return {"say": f"rule {word} applied" + (f": {r.get('text', '')}" if r["does"] == "instruct" else "") + extra}
+    if word in KINDS:  # ". sql for the teachers" style: draft as that kind
+        return {"say": f"drafting now as {word.upper()}", "draft": {"kind": word, "defaults_only": False}}
+    if keep:  # ".. <English>": a new default rule
+        name = slug(arg, rules)
+        try:
+            store.put(name, {"does": "instruct", "text": arg, "applies_to": [], "about": "saved from a .. command"})
+        except RuleError as exc:
+            return {"say": f"not saved: {exc}"}
+        rules[name] = store.rules[name]
+        return {"say": f"saved rule {name}" + _add_default(name, rules, store, True)}
+    st.instructions.append(arg[:500])
+    return {"say": f"instruction for this session: {arg[:120]}"}
+
+
+def _add_default(name: str, rules: dict, store, keep: bool) -> str:
+    if not keep:
+        return ""
+    d = dict(rules.get("default") or {"does": "list", "items": [], "about": "The rules every session starts with"})
+    items = list(d.get("items") or [])
+    if rules.get(name, {}).get("does") == "when":
+        items = [i for i in items if rules.get(i, {}).get("does") != "when"]  # one when-rule in the defaults
+    if name not in items:
+        items.append(name)
+    d["items"] = items
+    store.put("default", d)
+    rules["default"] = store.rules["default"]
+    return "; added to the defaults"

@@ -12,7 +12,9 @@ or tested (phase 1). `Output/` stays on this Mac (git-ignored): it holds the cli
 
 ## Run it
 ```
-.venv/bin/python scripts/session.py                     # A CLIENT SESSION: checks, keeps watching, prints one line per request or problem
+python3 scripts/clientrequest.py                        # A CLIENT SESSION: checks, keeps watching, opens the UI, one line per event;
+                                                        # type commands here: . sql  . use PostgreSQL  ..  @ notes  @@  . help
+python3 scripts/clientrequest.py ui                     # only the ClientRequest UI (rules, commands, drafts)
 python3.12 scripts/setup.py --test                      # virtual environment, dependencies, tests
 cd terraform/clientrequest && terraform init -backend-config=backend.s3.tfbackend && terraform apply && cd ../..   # once (work2)
 python3 scripts/create-key.py                           # once: the Bedrock-only key, saved as AWS profile clientrequest
@@ -37,6 +39,11 @@ Log: `~/Library/Logs/clientrequest.log`. Start over: delete `Output/History`, th
 - Models (Bedrock, work2): Amazon Nova Pro (draft) and Nova Lite (check) now; Claude Sonnet and Haiku after the Anthropic use-case form is
   submitted in the Bedrock console (change `config.json`). About 1 to 3 cents per draft; nothing bills while idle.
 - AWS: one IAM user, `clientrequest-mac`, that may only call the Claude and Nova models (`terraform/clientrequest`).
+
+## iteration.001
+Inputs: the meeting window, DailyNotes and Google Docs / Word windows on screen, and DailyNotes notes labeled ClientRequest.
+Commands (`.` `..` `@` `@@`) run rules kept in SSM (`/clientrequest/rules/`); manual by default (a request waits as PENDING until `.`).
+The ClientRequest UI shows and programs the rules. Details: `Docs/009-iterations.html`.
 
 ## Status
 - Phase 1 (built and tested): watching, detection, drafts, Output and History. 10 unit tests; live drafts of all three kinds from screenshots.
