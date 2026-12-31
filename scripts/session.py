@@ -21,6 +21,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
+_VENV = ROOT / ".venv" / "bin" / "python"
+if _VENV.exists() and Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
+    os.execv(str(_VENV), [str(_VENV), str(Path(__file__).resolve()), *sys.argv[1:]])  # use the project's Python (it has the packages)
 sys.path.insert(0, str(ROOT / "src"))
 for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
     os.environ.pop(k, None)
