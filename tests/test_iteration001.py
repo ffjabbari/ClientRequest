@@ -168,3 +168,16 @@ def test_the_ui_lists_saves_runs_and_deletes_rules(tmp_path, monkeypatch):
             assert b"ClientRequest" in r.read()
     finally:
         srv.shutdown()
+
+
+def test_a_request_on_a_shared_document_is_seen_while_old_chat_stays(eng):
+    chat = "In-call messages\n11:04PM\nhello everyone\nSend a message"
+    eng.steady["meet"].fresh = chat
+    eng.screen("meet", chat, None)                      # an old chat message: not a request
+    assert eng.state.pending is None
+    shared = "Client presenting\nWrite a SQL to list all teachers by department\n" + chat
+    eng.steady["meet"].fresh = "Client presenting\nWrite a SQL to list all teachers by department"
+    eng.screen("meet", shared, None)                    # the chat didn't change; the shared document did
+    assert eng.state.pending and "teachers by department" in eng.state.pending["words"]
+    eng.command(".", "")
+    assert (eng.brain.out / "SQL.sql").exists()

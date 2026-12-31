@@ -50,9 +50,7 @@ class Engine:
         """A steady screen from one window: run any new commands in it, then treat the rest as a possible request."""
         if source == "meet":
             msg, author = detect.chat_message(text, self.cfg.get("my_names", []))
-            if msg:
-                if msg == self.chat_seen:
-                    return
+            if msg and msg != self.chat_seen:  # a new chat message: that is the request (or a command)
                 self.chat_seen = msg
                 cmds, rest = commands.commands_in(msg)
                 if cmds and author and author.lower() not in {n.lower() for n in self.cfg.get("my_names", [])} | {"you"}:
