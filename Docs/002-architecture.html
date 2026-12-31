@@ -13,16 +13,16 @@
 <div class="section" id="flow"><div class="sh"><h2>From the meeting window to the editor</h2></div>
 <div class="diagram"><h4>One request, end to end</h4><div class="mermaid">
 flowchart LR
-    C(("Client")):::a -->|types or shows a request| M[Meeting window<br/>Meet, Zoom, Teams]:::m
-    M -->|every 3 s| S[Silent snapshot<br/>of that window only]:::n
+    C(("Client")):::a -->|types or shows a request| M[Meeting window&lt;br/&gt;Meet, Zoom, Teams]:::m
+    M -->|every 3 s| S[Silent snapshot&lt;br/&gt;of that window only]:::n
     S --> O[Text read on the Mac]:::n
-    O --> N{Still 9 s?<br/>New lines?<br/>Request words?}:::n
+    O --> N{Still 9 s?&lt;br/&gt;New lines?&lt;br/&gt;Request words?}:::n
     N -- no --> M
-    N -- yes --> K[Fast model:<br/>a request? which kind?]:::n
+    N -- yes --> K[Fast model:&lt;br/&gt;a request? which kind?]:::n
     K -- no, or drafted before --> M
-    K -- SQL, PROGRAM, REACT --> D[Drafting model<br/>writes the first draft]:::n
+    K -- SQL, PROGRAM, REACT --> D[Drafting model&lt;br/&gt;writes the first draft]:::n
     D --> F[Output/ and History/Vnnn]:::m
-    F --> V[Opens as a tab<br/>one log line<br/>Mac notification]:::a
+    F --> V[Opens as a tab&lt;br/&gt;one log line&lt;br/&gt;Mac notification]:::a
     classDef n fill:#0c2340,color:#fff,stroke:#0073cf
     classDef m fill:#e8eef7,color:#0c2340,stroke:#0c2340
     classDef a fill:#fff7e6,color:#0c2340,stroke:#e8a020

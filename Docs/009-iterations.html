@@ -5,10 +5,10 @@
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 </head><body>
 <nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">009 · Iterations</span></nav>
-<div class="hero"><div class="label">Card 009 · Built and tested · Dec 30, 2026</div><h1>ClientRequest: iterations</h1>
+<div class="hero"><div class="label">Card 009 · Built and tested · Dec 31, 2026</div><h1>ClientRequest: iterations</h1>
 <p>ClientRequest grows one iteration at a time; each one is an update to ClientRequest, a new tool that works with it, or a link to the Daily apps.</p></div>
 <div class="layout"><aside class="toc"><h4>On this page</h4>
-<a href="#i001">iteration.001: DailyNotes and DailyDocuments integration</a><a href="#commands">Commands</a><a href="#rules">Rules (configured, not coded)</a><a href="#ui">The ClientRequest UI</a><a href="#tests">Tested</a><a href="#next">Next iterations (ideas)</a></aside>
+<a href="#i001">iteration.001: DailyNotes and DailyDocuments integration</a><a href="#commands">Commands</a><a href="#rules">Rules (configured, not coded)</a><a href="#ui">The ClientRequest UI</a><a href="#tests">Tested</a><a href="#next">Next iterations</a></aside>
 <main class="main">
 <div class="section" id="i001"><div class="sh"><h2>iteration.001: DailyNotes and DailyDocuments integration</h2></div>
 <div class="card"><ul><li>One program: clientrequest.py runs a session (session.py and start-watch.py call it).</li><li>More inputs: the meeting chat or shared screen, a DailyNotes page and a Google Docs or Word window on screen (read as you type), and DailyNotes notes labeled ClientRequest (read from DailyNotes itself, exact text). Only newly added lines count.</li><li>Manual by default: a request seen on any input waits as PENDING until Fred types a dot; auto drafts at once. Changed by configuration.</li><li>A command language, typed anywhere ClientRequest reads, and rules in SSM that the commands run.</li><li>The ClientRequest UI on the Mac shows and programs all of it.</li></ul></div>
@@ -48,8 +48,8 @@
 <div class="card"><ul><li>12 new unit tests: command parsing, rule checks, manual and auto, forced kinds, instructions reaching the draft, defaults-only drafts, saved defaults, inputs narrowed with @, commands from other chat participants ignored, labeled notes, and the UI's endpoints.</li><li>Live: rules read from SSM, terminal commands, the UI, and a labeled note that waited as PENDING and became a SQL draft on . sql.</li></ul></div>
 </div>
 
-<div class="section" id="next"><div class="sh"><h2>Next iterations (ideas)</h2></div>
-<div class="card"><ul><li>Send each draft back into DailyNotes, so it is on the phone.</li><li>Use the client's earlier meetings and documents as context, so drafts use their real table names.</li><li>Link each request to the DailyCalendar event of the meeting.</li><li>Phase 2 from the roadmap: generate, build, test, demo and document a confirmed draft.</li></ul></div>
+<div class="section" id="next"><div class="sh"><h2>Next iterations</h2></div>
+<div class="card"><ul><li>Replies, the handoff to Kiro, build and test in Kiro, drafts in DailyNotes, client context and the calendar link: see card <a href="010-future-iterations.html">010 · Iteration 001 and future iterations</a>.</li></ul></div>
 </div>
 
 </main></div>

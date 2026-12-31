@@ -32,6 +32,7 @@ def table(headers, rows) -> str:
 
 def diagram(title, code) -> str:
     code = code.rstrip() + ("\n    " + CLS if code.lstrip().startswith("flowchart") else "")
+    code = code.replace("<br/>", "&lt;br/&gt;")  # kept as text, so the browser doesn't swallow the line breaks before Mermaid reads them
     return f'<div class="diagram"><h4>{e(title)}</h4><div class="mermaid">\n{code}\n</div></div>\n'
 
 
@@ -43,7 +44,7 @@ def note(text) -> str:
     return f'<div class="note">{e(text)}</div>\n'
 
 
-def page(num, short, title, label, hero, sections) -> str:
+def page(num, short, title, label, hero, sections, date: str = DATE) -> str:
     toc = "".join(f'<a href="#{sid}">{e(t)}</a>' for sid, t, _ in sections)
     body = "".join(f'<div class="section" id="{sid}"><div class="sh"><h2>{e(t)}</h2></div>\n{b}</div>\n\n' for sid, t, b in sections)
     return f"""<!DOCTYPE html>
@@ -53,7 +54,7 @@ def page(num, short, title, label, hero, sections) -> str:
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 </head><body>
 <nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">{num} · {e(short)}</span></nav>
-<div class="hero"><div class="label">Card {num} · {label} · {DATE}</div><h1>{e(title)}</h1>
+<div class="hero"><div class="label">Card {num} · {label} · {date}</div><h1>{e(title)}</h1>
 <p>{e(hero)}</p></div>
 <div class="layout"><aside class="toc"><h4>On this page</h4>
 {toc}</aside>
@@ -97,9 +98,9 @@ SESSION = """sequenceDiagram
 CARDS = []  # (file, number, icon, tag, title, tile text, public, html)
 
 
-def card(num, slug, icon, tag, short, title, hero, tile, sections, public=True):
+def card(num, slug, icon, tag, short, title, hero, tile, sections, public=True, date=DATE):
     f = f"{num}-{slug}.html"
-    CARDS.append((f, num, icon, tag, short, tile, public, page(num, short, title, tag, hero, sections)))
+    CARDS.append((f, num, icon, tag, short, tile, public, page(num, short, title, tag, hero, sections, date)))
 
 
 card("001", "idea", "💡", "Built and tested", "Idea", "ClientRequest: a first draft while the client is still talking",
@@ -258,12 +259,81 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
           "12 new unit tests: command parsing, rule checks, manual and auto, forced kinds, instructions reaching the draft, defaults-only drafts, "
           "saved defaults, inputs narrowed with @, commands from other chat participants ignored, labeled notes, and the UI's endpoints.",
           "Live: rules read from SSM, terminal commands, the UI, and a labeled note that waited as PENDING and became a SQL draft on . sql.",
-      ])), ("next", "Next iterations (ideas)", ul([
-          "Send each draft back into DailyNotes, so it is on the phone.",
-          "Use the client's earlier meetings and documents as context, so drafts use their real table names.",
-          "Link each request to the DailyCalendar event of the meeting.",
-          "Phase 2 from the roadmap: generate, build, test, demo and document a confirmed draft.",
-      ]))])
+      ])), ("next", "Next iterations", ul([
+          "!Replies, the handoff to Kiro, build and test in Kiro, drafts in DailyNotes, client context and the calendar link: "
+          "see card <a href=\"010-future-iterations.html\">010 · Iteration 001 and future iterations</a>.",
+      ]))], date="Dec 31, 2026")
+
+LEVELS = """flowchart TB
+    subgraph L1["Level one: ClientRequest, during the call"]
+      IN[Meeting chat, DailyNotes,<br/>Docs and Word]:::m --> CR[ClientRequest<br/>rules and commands]:::n
+      CR --> DR[First draft<br/>SQL, program or React]:::n
+      CR -. rare question .-> RP[Output/REPLIES/<br/>REPLYnnn.md]:::a
+      RP -. Reply nnn answer .-> CR
+      DR --> HO[History/Vnnn/<br/>draft and HANDOFF.md]:::m
+    end
+    subgraph L2["Level two: Kiro, after the call"]
+      HO -->|build Vnnn| BU[Project from the draft]:::n
+      BU --> TE[Tests run]:::n
+      TE --> DE[Demo or deploy<br/>when Fred says so]:::a
+    end"""
+
+card("010", "future-iterations", "🗺", "Built and designed", "Iteration 001 and future iterations",
+     "ClientRequest: iteration 001 and future iterations",
+     "Level one is a fast first draft during the call, with no interruptions. Level two, in Kiro after the call, turns a draft the client "
+     "agreed with into a built, tested and, when Fred says so, deployed project. These are the iterations that get there.",
+     "Where it stands after iteration.001, and what each next iteration adds: replies, the handoff to Kiro, build and test, and links to the Daily apps.",
+     [("levels", "Two levels", diagram("Level one in the call, level two in Kiro", LEVELS) + ul([
+         "Level one (ClientRequest) runs while the client talks. It never waits on Fred: it drafts, states its assumptions, and lists the questions.",
+         "Level two (Kiro) runs when Fred is at the keyboard: build, test, demo, deploy and document take minutes and involve choices, so they "
+         "never happen in front of the client by accident.",
+         "Only Fred types commands. The client just talks, types in the chat or shows a screen.",
+     ])),
+      ("done", "Built: iteration.001", table(["Item", "Status"], [
+          ["One program (clientrequest.py); session.py and start-watch.py call it", "Built and tested"],
+          ["Inputs: meeting chat or screen, DailyNotes and Docs / Word windows, notes labeled ClientRequest", "Built and tested"],
+          ["Commands . .. @ @@ and rules in SSM, manual by default", "Built and tested"],
+          ["The ClientRequest UI: rules, mode, inputs, pending request, commands, drafts, activity", "Built and tested"],
+      ]) + note("Next step: use iteration.001 in a few real or practice sessions and write down what gets in the way before building more.")),
+      ("plan", "Future iterations", table(["Iteration", "What it adds", "Decision", "Risk", "Done means"], [
+          ["iteration.002 Replies",
+           "When a draft truly can't go ahead, a question in Output/REPLIES/REPLYnnn.md and a PENDING line pointing to it; Fred answers in the "
+           "terminal with Reply nnn and his answer, and the draft goes ahead",
+           "Only for a real blocker (is this a report or a screen?); table names and details stay assumptions in the draft",
+           "Too many questions during a call", "Most drafts still need no reply; an answered reply produces the draft within seconds"],
+          ["iteration.002 Handoff",
+           "A HANDOFF.md next to each draft: the request, assumptions, questions, Fred's replies and the client's corrections",
+           "Written by ClientRequest with every draft and updated with every reply",
+           "Out of date if the client corrects the draft later", "Kiro can build from the folder alone, without the call"],
+          ["iteration.003 Build in Kiro",
+           "Saying \"build Vnnn\" in Kiro turns the draft into a small project: SQL becomes a schema, sample data and the query run with real "
+           "output; a program becomes a package with tests; React becomes an app that builds and runs",
+           "A Kiro steering rule, not ClientRequest code: it stays in Kiro, with Fred at the keyboard",
+           "A draft that guessed the schema wrong", "The project builds and its tests pass from a fresh clone"],
+          ["iteration.004 Test, demo, deploy and document",
+           "\"test Vnnn\", \"demo Vnnn\", \"deploy Vnnn\" and a one-page summary for the client, all in Kiro",
+           "Deploy only when Fred says so, with Terraform and cost tags, taken down after the demo",
+           "Something left running and billing", "A demo starts with one command and is down again after it"],
+          ["iteration.005 Drafts in DailyNotes",
+           "Each draft also becomes a DailyNotes note (label ClientRequest), so it is on the phone and searchable with the call's notes",
+           "Through the Daily suite's event bus, like the other Daily apps", "Client material on another device",
+           "The note appears within a minute, behind the website's sign-in"],
+          ["iteration.006 Client context",
+           "Drafts use the client's earlier meetings and documents (DailyDocuments, DailyNotes) so table and field names are the real ones",
+           "Only material Fred has labeled for that client", "Mixing two clients' material", "A second draft for the same client uses names from the first"],
+          ["iteration.007 Calendar link",
+           "Each request is linked to the DailyCalendar event of the meeting, and the meeting's agenda and minutes list the drafts",
+           "Matched by time: the event that is on when the request arrives", "Back-to-back meetings", "Minutes list every draft of that meeting"],
+          ["Model upgrade",
+           "Claude as the drafting model, for better reading of screens and tables",
+           "A setting change once the model provider's approval is in place", "A different style of draft",
+           "The same tests pass with the new model"],
+      ])),
+      ("how", "How iterations are run", ul([
+          "Each iteration is numbered (iteration.NNN) and recorded here and in card 009, with what was built and how it was tested.",
+          "An iteration can be an update to ClientRequest, a new tool that works with it, or a link to the Daily apps.",
+          "Nothing new is built until the last iteration has been used for real.",
+      ]))], date="Dec 31, 2026")
 
 card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to run a session (private)",
      "Start it before the client joins, read one line per request, and know what to do when something is off.",
@@ -333,7 +403,7 @@ INDEX = """<!DOCTYPE html>
   <div class="info-box">
     <h3>How to read these cards</h3>
     <p>Card 001 is the idea, 002 the architecture, 003 how a request is recognized, 004 the Output folder, 005 safety and cost, 006 the tests,
-    007 the roadmap, 009 the iterations.{extra} By Fred Jabbari, FFJ Consulting LLC.</p>
+    007 the roadmap, 009 iteration.001, 010 iteration 001 and future iterations.{extra} By Fred Jabbari, FFJ Consulting LLC.</p>
   </div>
   <div class="cards-grid">
 {tiles}  </div>
