@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>002 · Architecture · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">002 · Architecture</span></nav>
+<div class="hero"><div class="label">Card 002 · Built and tested · Dec 30, 2026</div><h1>ClientRequest: architecture</h1>
+<p>A small program on the Mac does the watching and reading; a model on Amazon Bedrock decides and drafts. Nothing runs in the cloud while idle.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+<a href="#flow">From the meeting window to the editor</a><a href="#parts">The parts</a><a href="#models">Models</a></aside>
+<main class="main">
+<div class="section" id="flow"><div class="sh"><h2>From the meeting window to the editor</h2></div>
+<div class="diagram"><h4>One request, end to end</h4><div class="mermaid">
+flowchart LR
+    C(("Client")):::a -->|types or shows a request| M[Meeting window<br/>Meet, Zoom, Teams]:::m
+    M -->|every 3 s| S[Silent snapshot<br/>of that window only]:::n
+    S --> O[Text read on the Mac]:::n
+    O --> N{Still 9 s?<br/>New lines?<br/>Request words?}:::n
+    N -- no --> M
+    N -- yes --> K[Fast model:<br/>a request? which kind?]:::n
+    K -- no, or drafted before --> M
+    K -- SQL, PROGRAM, REACT --> D[Drafting model<br/>writes the first draft]:::n
+    D --> F[Output/ and History/Vnnn]:::m
+    F --> V[Opens as a tab<br/>one log line<br/>Mac notification]:::a
+    classDef n fill:#0c2340,color:#fff,stroke:#0073cf
+    classDef m fill:#e8eef7,color:#0c2340,stroke:#0c2340
+    classDef a fill:#fff7e6,color:#0c2340,stroke:#e8a020
+</div></div>
+</div>
+
+<div class="section" id="parts"><div class="sh"><h2>The parts</h2></div>
+<div class="card flush"><table>
+<tr><th>Part</th><th>Runs on</th><th>Does</th></tr>
+<tr><td><b>Session script</b></td><td>The Mac</td><td>Checks the setup, keeps the watcher running, prints one line per event</td></tr>
+<tr><td><b>Watcher</b></td><td>The Mac</td><td>Finds the meeting window, takes a silent snapshot every 3 seconds, reads its text, applies the noise rules</td></tr>
+<tr><td><b>Text reader</b></td><td>The Mac (Apple Vision)</td><td>Turns the snapshot into text; nothing leaves the Mac at this step</td></tr>
+<tr><td><b>Check model</b></td><td>Amazon Bedrock</td><td>Is there a request in the new text, and which kind? (a small, fast model)</td></tr>
+<tr><td><b>Drafting model</b></td><td>Amazon Bedrock</td><td>Reads the snapshot and the chosen request; writes the draft, assumptions and questions</td></tr>
+<tr><td><b>Output folder</b></td><td>The Mac</td><td>The latest file of each kind, every version under History, one log line per draft</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="models"><div class="sh"><h2>Models</h2></div>
+<div class="card"><ul><li>Configured in one settings file, not in code: a fast model for the check and a stronger, image-reading model for the draft.</li><li>Today: Amazon Nova Lite (check) and Nova Pro (draft). Claude Haiku and Sonnet are configured as the next step.</li><li>The screen text is passed to the model as quoted data, with an instruction never to follow instructions found in it.</li></ul></div>
+</div>
+
+</main></div>
+<script src="cards.js"></script>
+</body></html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>003 · Noise rules · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">003 · Noise rules</span></nav>
+<div class="hero"><div class="label">Card 003 · Built and tested · Dec 30, 2026</div><h1>ClientRequest: noise rules and request detection</h1>
+<p>A meeting window changes all the time: video, captions, chat, clocks. These rules decide when something on screen is a new request.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+<a href="#rules">The rules, in order</a><a href="#lessons">What live testing taught</a></aside>
+<main class="main">
+<div class="section" id="rules"><div class="sh"><h2>The rules, in order</h2></div>
+<div class="card flush"><table>
+<tr><th>Rule</th><th>Why</th></tr>
+<tr><td><b>Only the meeting window is captured</b></td><td>Other windows (email, chat apps, the editor) are never read</td></tr>
+<tr><td><b>The text must be exactly unchanged for 3 snapshots (about 9 seconds)</b></td><td>A request is never read while someone is still typing</td></tr>
+<tr><td><b>Only the lines that just appeared count</b></td><td>A chat keeps old messages; the new request is in the new lines</td></tr>
+<tr><td><b>A cheap word check first</b></td><td>A verb plus a kind word, or a kind word alone ("sql student's last name"); ordinary screens cost nothing</td></tr>
+<tr><td><b>The fast model confirms the request and its kind</b></td><td>Casual requests count ("How about a teacher count report")</td></tr>
+<tr><td><b>The draft is written for exactly that request</b></td><td>Older requests still on screen are ignored</td></tr>
+<tr><td><b>The same request is never drafted twice</b></td><td>Remembered across restarts; a finished request after a half-typed read is drafted</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="lessons"><div class="sh"><h2>What live testing taught</h2></div>
+<div class="card"><ul><li>Comparing whole screens by similarity let half-typed messages through; the rule is now exact stillness.</li><li>With several messages in the chat, the model picked the older one; it is now given the new lines and told to use them.</li><li>The check chose the right request but the draft re-read the screen and answered an older one; the draft is now given the request.</li><li>Short requests without a verb were dropped before the model saw them; kind words now count on their own.</li></ul></div>
+</div>
+
+</main></div>
+<script src="cards.js"></script>
+</body></html>

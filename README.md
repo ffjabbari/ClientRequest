@@ -40,4 +40,6 @@ Log: `~/Library/Logs/clientrequest.log`. Start over: delete `Output/History`, th
 - Phase 1 (built and tested): watching, detection, drafts, Output and History. 10 unit tests; live drafts of all three kinds from screenshots.
 - Phase 2 (designed, not built): commands to generate, build, test, demo and document; a public page showing the idea.
 
-Design: `Docs/001-design.html`.
+Docs: open `Docs/index.html` (cards 001 to 007 the design, 008 how to run a session); rebuild with `python3 scripts/build_docs.py`.
+Public pages: https://ffjconsultingllc.com/client-request/ (`scripts/publish-public-site.py`, leak-checked). Private copy with the
+Startup card: Docs2 card 060 (`scripts/publish-docs.py`).

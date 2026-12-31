@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>008 · Run a session · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">008 · Run a session</span></nav>
+<div class="hero"><div class="label">Card 008 · Startup · Dec 30, 2026</div><h1>ClientRequest: how to run a session (private)</h1>
+<p>Start it before the client joins, read one line per request, and know what to do when something is off.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+<a href="#start">Start a session</a><a href="#flow">What happens</a><a href="#lines">The lines</a><a href="#chat">In a Kiro chat</a><a href="#commands">Commands</a><a href="#fix">When a request doesn't appear</a><a href="#setup">One-time setup (done Dec 30, 2026)</a></aside>
+<main class="main">
+<div class="section" id="start"><div class="sh"><h2>Start a session</h2></div>
+<div class="card"><ul><li>In Kiro's terminal panel (Ctrl+`): <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; .venv/bin/python scripts/session.py</code></li><li>It checks Screen Recording, the meeting window and Bedrock, starts the watcher and keeps it running, and prints one line per event.</li><li>Start it a few minutes before the client joins; a PROBLEM line before the meeting is easy to fix. Ctrl-C ends the session.</li></ul></div>
+<div class="card"><pre class="code">OK: 2026-12-30 13:19:59 can see and read Google Chrome: Meet - ztu-pwuo-ifu
+OK: 2026-12-30 13:20:00 AWS Bedrock answers (profile clientrequest)
+SQL: 2026-12-30 13:25:10 Output/History/V016/SQL.sql: show students&#x27; last names
+PROBLEM: 2026-12-30 13:40:02 can&#x27;t reach AWS Bedrock: ...</pre></div>
+</div>
+
+<div class="section" id="flow"><div class="sh"><h2>What happens</h2></div>
+<div class="diagram"><h4>A session</h4><div class="mermaid">
+sequenceDiagram
+    participant F as Fred (terminal)
+    participant S as session.py
+    participant W as Watcher
+    participant B as Bedrock
+    participant O as Output/
+    F->>S: start before the client joins
+    S->>S: check screen permission, meeting window, Bedrock
+    S->>W: start, and restart it if it ever stops
+    loop every 3 seconds
+        W->>W: snapshot and read the meeting window
+        W->>B: only when a new request is on screen
+        B-->>W: kind and first draft
+        W->>O: SQL.sql / PROGRAM.py / REACT.jsx and History/Vnnn
+    end
+    W-->>S: SQL: time file: request, or PROBLEM: ...
+    S-->>F: one line per event, Mac notification for problems
+</div></div>
+</div>
+
+<div class="section" id="lines"><div class="sh"><h2>The lines</h2></div>
+<div class="card flush"><table>
+<tr><th>Line</th><th>Means</th></tr>
+<tr><td><b>SQL: / PROGRAM: / REACT:</b></td><td>A draft was written: time, the History file, the request (the latest is also in Output/)</td></tr>
+<tr><td><b>OK:</b></td><td>Started, can see the meeting, AWS answers</td></tr>
+<tr><td><b>WAIT:</b></td><td>No meeting window: bring Meet, Zoom or Teams to the front</td></tr>
+<tr><td><b>SKIPPED:</b></td><td>New text was checked and did not look like a request (rephrase it with SQL, program or React)</td></tr>
+<tr><td><b>PROBLEM:</b></td><td>Something needs you; it also pops up as a Mac notification</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="chat"><div class="sh"><h2>In a Kiro chat</h2></div>
+<div class="card"><ul><li>Type "ClientRequest session" (or "follow"): Kiro posts the same lines in the chat, nothing else, and never asks questions.</li><li>It runs <code>.venv/bin/python scripts/start-watch.py --next 840</code>. The first time, click Always allow (All workspaces).</li><li>The drafts, the editor tabs and the notifications never depend on the chat.</li></ul></div>
+</div>
+
+<div class="section" id="commands"><div class="sh"><h2>Commands</h2></div>
+<div class="card flush"><table>
+<tr><th>Command (in the repo)</th><th>Does</th></tr>
+<tr><td><b>.venv/bin/python scripts/session.py</b></td><td>A client session (the one to use)</td></tr>
+<tr><td><b>.venv/bin/python scripts/start-watch.py --check</b></td><td>Screen permission, meeting window, Bedrock</td></tr>
+<tr><td><b>.venv/bin/python scripts/start-watch.py --status</b></td><td>Running? The last log lines</td></tr>
+<tr><td><b>.venv/bin/python scripts/start-watch.py --stop</b></td><td>Stop a background watcher</td></tr>
+<tr><td><b>.venv/bin/python scripts/start-watch.py --once shot.png</b></td><td>Draft from one screenshot, without a meeting</td></tr>
+<tr><td><b>.venv/bin/python scripts/start-watch.py --follow</b></td><td>Show the log in a terminal (outside a session)</td></tr>
+<tr><td><b>python3.12 scripts/setup.py --test</b></td><td>Fresh clone to ready, with the tests</td></tr>
+<tr><td><b>python3 scripts/build_docs.py</b></td><td>Rebuild these cards</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="fix"><div class="sh"><h2>When a request doesn't appear</h2></div>
+<div class="card flush"><table>
+<tr><th>Check</th><th>How</th></tr>
+<tr><td><b>Is a session running?</b></td><td>The terminal shows OK lines; if not, start scripts/session.py</td></tr>
+<tr><td><b>Did it see the meeting?</b></td><td>An OK: watching Google Chrome: Meet line; WAIT means bring the Meet window to the front</td></tr>
+<tr><td><b>Was it skipped?</b></td><td>A SKIPPED line: rephrase with SQL, program or React</td></tr>
+<tr><td><b>Is Screen Recording on?</b></td><td>System Settings, Privacy &amp; Security, Screen Recording: Kiro (or Terminal) on</td></tr>
+<tr><td><b>The full log</b></td><td>~/Library/Logs/clientrequest.log</td></tr>
+<tr><td><b>Start fresh</b></td><td>Delete Output/History, the three files and requests.log in Output/, and .clientrequest/</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="setup"><div class="sh"><h2>One-time setup (done Dec 30, 2026)</h2></div>
+<div class="card"><ul><li>python3.12 scripts/setup.py --test; terraform apply in terraform/clientrequest (work2); python3 scripts/create-key.py (profile clientrequest).</li><li>Screen Recording allowed for Kiro. Models in config.json: Nova Lite and Nova Pro; Claude after the Anthropic use-case form in the Bedrock console.</li><li>Never use it in an interview or a test where AI help isn't allowed.</li></ul></div>
+</div>
+
+</main></div>
+<script src="cards.js"></script>
+</body></html>

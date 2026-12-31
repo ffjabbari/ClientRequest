@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Build the ClientRequest cards into Docs/ (open Docs/index.html). Cards 001 to 007 are the design (public); card 008 is the Startup
+card (how to run a session; private: published only to the Docs2 copy).
+  python3 scripts/build_docs.py
+"""
+from __future__ import annotations
+import html
+import shutil
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "Docs"
+DATE = "Dec 30, 2026"
+CLS = ("classDef n fill:#0c2340,color:#fff,stroke:#0073cf\n    classDef m fill:#e8eef7,color:#0c2340,stroke:#0c2340\n"
+       "    classDef a fill:#fff7e6,color:#0c2340,stroke:#e8a020")
+
+
+def e(s) -> str:  # plain text is escaped; text starting with "!" is trusted HTML written here
+    return s[1:] if isinstance(s, str) and s.startswith("!") else html.escape(str(s), quote=False)
+
+
+def ul(items, ordered=False) -> str:
+    t = "ol" if ordered else "ul"
+    return f'<div class="card"><{t}>' + "".join(f"<li>{e(i)}</li>" for i in items) + f"</{t}></div>\n"
+
+
+def table(headers, rows) -> str:
+    out = '<div class="card flush"><table>\n<tr>' + "".join(f"<th>{e(h)}</th>" for h in headers) + "</tr>\n"
+    for r in rows:
+        out += "<tr>" + "".join((f"<td><b>{e(c)}</b></td>" if j == 0 else f"<td>{e(c)}</td>") for j, c in enumerate(r)) + "</tr>\n"
+    return out + "</table></div>\n"
+
+
+def diagram(title, code) -> str:
+    code = code.rstrip() + ("\n    " + CLS if code.lstrip().startswith("flowchart") else "")
+    return f'<div class="diagram"><h4>{e(title)}</h4><div class="mermaid">\n{code}\n</div></div>\n'
+
+
+def pre(text) -> str:
+    return f'<div class="card"><pre class="code">{html.escape(text)}</pre></div>\n'
+
+
+def note(text) -> str:
+    return f'<div class="note">{e(text)}</div>\n'
+
+
+def page(num, short, title, label, hero, sections) -> str:
+    toc = "".join(f'<a href="#{sid}">{e(t)}</a>' for sid, t, _ in sections)
+    body = "".join(f'<div class="section" id="{sid}"><div class="sh"><h2>{e(t)}</h2></div>\n{b}</div>\n\n' for sid, t, b in sections)
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{num} · {e(short)} · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">{num} · {e(short)}</span></nav>
+<div class="hero"><div class="label">Card {num} · {label} · {DATE}</div><h1>{e(title)}</h1>
+<p>{e(hero)}</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+{toc}</aside>
+<main class="main">
+{body}</main></div>
+<script src="cards.js"></script>
+</body></html>
+"""
+
+
+# ---------------------------------------------------------------- the cards
+FLOW = """flowchart LR
+    C(("Client")):::a -->|types or shows a request| M[Meeting window<br/>Meet, Zoom, Teams]:::m
+    M -->|every 3 s| S[Silent snapshot<br/>of that window only]:::n
+    S --> O[Text read on the Mac]:::n
+    O --> N{Still 9 s?<br/>New lines?<br/>Request words?}:::n
+    N -- no --> M
+    N -- yes --> K[Fast model:<br/>a request? which kind?]:::n
+    K -- no, or drafted before --> M
+    K -- SQL, PROGRAM, REACT --> D[Drafting model<br/>writes the first draft]:::n
+    D --> F[Output/ and History/Vnnn]:::m
+    F --> V[Opens as a tab<br/>one log line<br/>Mac notification]:::a"""
+SESSION = """sequenceDiagram
+    participant F as Fred (terminal)
+    participant S as session.py
+    participant W as Watcher
+    participant B as Bedrock
+    participant O as Output/
+    F->>S: start before the client joins
+    S->>S: check screen permission, meeting window, Bedrock
+    S->>W: start, and restart it if it ever stops
+    loop every 3 seconds
+        W->>W: snapshot and read the meeting window
+        W->>B: only when a new request is on screen
+        B-->>W: kind and first draft
+        W->>O: SQL.sql / PROGRAM.py / REACT.jsx and History/Vnnn
+    end
+    W-->>S: SQL: time file: request, or PROBLEM: ...
+    S-->>F: one line per event, Mac notification for problems"""
+
+CARDS = []  # (file, number, icon, tag, title, tile text, public, html)
+
+
+def card(num, slug, icon, tag, short, title, hero, tile, sections, public=True):
+    f = f"{num}-{slug}.html"
+    CARDS.append((f, num, icon, tag, short, tile, public, page(num, short, title, tag, hero, sections)))
+
+
+card("001", "idea", "💡", "Built and tested", "Idea", "ClientRequest: a first draft while the client is still talking",
+     "In a video meeting the client types or shows what they need: a SQL query, a program or a screen. Before the conversation moves on, "
+     "the consultant has a first draft open, with the assumptions and the questions to ask.",
+     "What it does in a meeting, in one minute, and why it matters for a consultant.",
+     [("minute", "The one-minute version", ul([
+         "The client writes a request in the meeting chat or on a shared screen: \"Write a SQL that shows all students enrolled for fall 2027.\"",
+         "ClientRequest, running on the consultant's Mac, reads it from the meeting window, decides it is a SQL request, and writes a first draft.",
+         "Seconds later SQL.sql opens in the editor: the request as understood, the assumptions (for example the Student and Enrollment tables the "
+         "request didn't name), the questions to ask, then the query.",
+         "The consultant shares that file and says: this is my first draft of what you need.",
+     ])), ("kinds", "Three kinds of request", table(["Kind", "File", "The first draft is"], [
+         ["SQL", "SQL.sql", "A formatted, commented query; assumed tables sketched as CREATE TABLE comments"],
+         ["Program", "PROGRAM.py", "One short Python file with small functions and an example run"],
+         ["React UI", "REACT.jsx", "One React component with sample data and the main states (loading, empty, error)"],
+     ])), ("why", "Why it matters", ul([
+         "The first draft makes the conversation concrete: the client corrects a draft faster than they describe a system.",
+         "The assumptions and questions at the top of each file are the agenda for the next five minutes.",
+         "Phase 1 drafts are not compiled or tested; phase 2 adds commands to generate, build, test, demo and document them.",
+     ]))])
+
+card("002", "architecture", "🏗", "Built and tested", "Architecture", "ClientRequest: architecture",
+     "A small program on the Mac does the watching and reading; a model on Amazon Bedrock decides and drafts. Nothing runs in the cloud while idle.",
+     "The parts, where each runs, and the flow from the meeting window to a file in the editor.",
+     [("flow", "From the meeting window to the editor", diagram("One request, end to end", FLOW)),
+      ("parts", "The parts", table(["Part", "Runs on", "Does"], [
+          ["Session script", "The Mac", "Checks the setup, keeps the watcher running, prints one line per event"],
+          ["Watcher", "The Mac", "Finds the meeting window, takes a silent snapshot every 3 seconds, reads its text, applies the noise rules"],
+          ["Text reader", "The Mac (Apple Vision)", "Turns the snapshot into text; nothing leaves the Mac at this step"],
+          ["Check model", "Amazon Bedrock", "Is there a request in the new text, and which kind? (a small, fast model)"],
+          ["Drafting model", "Amazon Bedrock", "Reads the snapshot and the chosen request; writes the draft, assumptions and questions"],
+          ["Output folder", "The Mac", "The latest file of each kind, every version under History, one log line per draft"],
+      ])), ("models", "Models", ul([
+          "Configured in one settings file, not in code: a fast model for the check and a stronger, image-reading model for the draft.",
+          "Today: Amazon Nova Lite (check) and Nova Pro (draft). Claude Haiku and Sonnet are configured as the next step.",
+          "The screen text is passed to the model as quoted data, with an instruction never to follow instructions found in it.",
+      ]))])
+
+card("003", "noise-rules", "🎯", "Built and tested", "Noise rules", "ClientRequest: noise rules and request detection",
+     "A meeting window changes all the time: video, captions, chat, clocks. These rules decide when something on screen is a new request.",
+     "When the screen counts as still, which text is new, how a request is recognized, and how repeats are avoided.",
+     [("rules", "The rules, in order", table(["Rule", "Why"], [
+         ["Only the meeting window is captured", "Other windows (email, chat apps, the editor) are never read"],
+         ["The text must be exactly unchanged for 3 snapshots (about 9 seconds)", "A request is never read while someone is still typing"],
+         ["Only the lines that just appeared count", "A chat keeps old messages; the new request is in the new lines"],
+         ["A cheap word check first", "A verb plus a kind word, or a kind word alone (\"sql student's last name\"); ordinary screens cost nothing"],
+         ["The fast model confirms the request and its kind", "Casual requests count (\"How about a teacher count report\")"],
+         ["The draft is written for exactly that request", "Older requests still on screen are ignored"],
+         ["The same request is never drafted twice", "Remembered across restarts; a finished request after a half-typed read is drafted"],
+     ])), ("lessons", "What live testing taught", ul([
+         "Comparing whole screens by similarity let half-typed messages through; the rule is now exact stillness.",
+         "With several messages in the chat, the model picked the older one; it is now given the new lines and told to use them.",
+         "The check chose the right request but the draft re-read the screen and answered an older one; the draft is now given the request.",
+         "Short requests without a verb were dropped before the model saw them; kind words now count on their own.",
+     ]))])
+
+card("004", "output", "📂", "Built and tested", "Output and History", "ClientRequest: the Output folder",
+     "Where the drafts go, how versions are kept, and what each file looks like.",
+     "The latest file of each kind, a numbered folder per request, and the one-line log.",
+     [("layout", "Layout", pre("Output/\n  SQL.sql        the latest SQL draft\n  PROGRAM.py     the latest program draft\n  REACT.jsx      the latest React draft\n"
+                                "  requests.log   one line per draft\n  History/\n    V001/SQL.sql\n    V002/REACT.jsx\n    V003/SQL.sql   every request, in order; only the file that was asked for")),
+      ("rules", "Rules", ul([
+          "Each request gets the next V folder. Its file is also copied to Output/, so Output/ always holds the latest of each kind.",
+          "A second SQL request moves nothing: the first stays in its V folder and the new one becomes Output/SQL.sql.",
+          "Files are written whole (to a temporary file, then renamed), so the editor never shows half a draft.",
+          "The folder stays on the Mac and outside version control: it holds the client's material.",
+      ])), ("file", "What a draft looks like", pre(
+          "-- ClientRequest V012 · Teacher Count Report · first draft, Dec 30, 2026 12:25 PM\n--\n-- Request:\n--   A report with the number of teachers.\n--\n"
+          "-- Assumptions:\n--   - A Teacher table with one row per teacher.\n--\n-- Questions for the client:\n--   - Count all teachers, or only active ones?\n--\n"
+          "-- Not compiled or tested yet: this is the first draft to confirm the request.\nSELECT COUNT(*) AS teacher_count\nFROM Teacher;")),
+      ("log", "The one-line log", pre("SQL: 2026-12-30 12:25:30 Output/History/V012/SQL.sql: How about a Teacher count report\n"
+                                      "REACT: 2026-12-30 11:18:41 Output/History/V005/REACT.jsx: Build a React UI that lists all teachers with a search box"))])
+
+card("005", "safety-cost", "🔒", "Built and tested", "Safety and cost", "ClientRequest: safety, privacy and cost",
+     "What is captured, what leaves the Mac, what the cloud may do, and what it costs.",
+     "Window-only capture, text read on the Mac, a model-only cloud permission, drafts kept local, cents per draft.",
+     [("privacy", "Privacy", ul([
+         "Only the meeting window is captured, never the whole screen; the snapshot is kept in memory and a temporary folder only.",
+         "The text is read on the Mac. Only a new, still request is sent to the model, with its snapshot. The model service keeps no prompts or images.",
+         "Drafts stay on the Mac, outside version control.",
+         "Used openly: the consultant tells the client that an assistant is drafting as they talk.",
+     ])), ("cloud", "Cloud permission", ul([
+         "One cloud identity for the Mac, allowed to call the chosen models and nothing else (tested: storage and other models are refused).",
+         "Created with Terraform; its key is created by a script and never printed or stored in Terraform state.",
+     ])), ("cost", "Cost", table(["Item", "Cost"], [
+         ["A screen with no request", "Nothing: the word check runs on the Mac"],
+         ["A request checked and drafted", "About 1 to 3 cents"],
+         ["Idle", "Nothing: no servers, nothing running in the cloud"],
+     ]))])
+
+card("006", "tests", "✅", "Built and tested", "Tests", "ClientRequest: tests",
+     "Unit tests with stand-in models, plus live runs in a real Google Meet.",
+     "What is tested, how, and the live results.",
+     [("unit", "Unit tests", table(["What", "Status"], [
+         ["A SQL request becomes V001 and the latest SQL file, with header and draft", "Built and tested"],
+         ["Each new request is the next version; latest files stay; only the asked-for file is written", "Built and tested"],
+         ["The same request is not drafted twice, even after a restart; a finished request after a half-typed one is", "Built and tested"],
+         ["Typing in progress is not read; the new chat line is found among old ones", "Built and tested"],
+         ["Screens without a request cost nothing (no model call)", "Built and tested"],
+         ["Model answers are checked (unknown kinds, empty drafts, code with written-out line breaks)", "Built and tested"],
+         ["The Mac's text reader reads a request from an image", "Built and tested"],
+     ])), ("live", "Live in Google Meet", ul([
+         "Requests typed in the meeting chat became SQL and React drafts within seconds, each in the next V folder, with the log line.",
+         "Casual requests (\"How about a Teacher count report\") and verbless ones (\"sql student's last name\") are drafted.",
+     ]))])
+
+card("007", "roadmap", "🗺", "Built and designed", "Roadmap", "ClientRequest: roadmap",
+     "Phase 1 is built: watching, detection, drafts, the Output folder and the session script. Phase 2 turns a confirmed draft into working, tested code.",
+     "Phase 1 (built) and Phase 2 (designed), with decisions, risks and acceptance criteria.",
+     [("p1", "Phase 1: built and tested", ul(["Watch the meeting window; read requests from the chat or a shared screen.",
+                                               "Draft SQL, a Python program or a React UI with assumptions and questions.",
+                                               "Output and numbered History; one log line per draft; a session script that checks and keeps it running."])),
+      ("p2", "Phase 2: designed, not built", table(["Item", "Decision", "Risk", "Done means"], [
+          ["Generate", "A command turns the confirmed draft into a small project (schema and sample data, a package, a React app)", "Drafts that guessed the schema wrong", "The client's corrections are applied before generating"],
+          ["Build and test", "Generated tests run locally; SQL runs against SQLite with sample rows", "Slow feedback in a meeting", "Results in under a minute"],
+          ["Demo", "One command starts the app or shows the query result", "Setup on a new machine", "Runs from a fresh clone"],
+          ["Document", "A one-page summary for the client", "Too long to read in the meeting", "Fits on one screen"],
+          ["Better reading", "Claude as the drafting model", "Account approval step", "Same tests pass with the new model"],
+      ]))])
+
+card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to run a session (private)",
+     "Start it before the client joins, read one line per request, and know what to do when something is off.",
+     "Start a session, the commands, the Kiro chat log, and what to check when a request doesn't appear.",
+     [("start", "Start a session", ul([
+         "!In Kiro's terminal panel (Ctrl+`): <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; .venv/bin/python scripts/session.py</code>",
+         "It checks Screen Recording, the meeting window and Bedrock, starts the watcher and keeps it running, and prints one line per event.",
+         "Start it a few minutes before the client joins; a PROBLEM line before the meeting is easy to fix. Ctrl-C ends the session.",
+     ]) + pre("OK: 2026-12-30 13:19:59 can see and read Google Chrome: Meet - ztu-pwuo-ifu\nOK: 2026-12-30 13:20:00 AWS Bedrock answers (profile clientrequest)\n"
+              "SQL: 2026-12-30 13:25:10 Output/History/V016/SQL.sql: show students' last names\nPROBLEM: 2026-12-30 13:40:02 can't reach AWS Bedrock: ...")),
+      ("flow", "What happens", diagram("A session", SESSION)),
+      ("lines", "The lines", table(["Line", "Means"], [
+          ["SQL: / PROGRAM: / REACT:", "A draft was written: time, the History file, the request (the latest is also in Output/)"],
+          ["OK:", "Started, can see the meeting, AWS answers"],
+          ["WAIT:", "No meeting window: bring Meet, Zoom or Teams to the front"],
+          ["SKIPPED:", "New text was checked and did not look like a request (rephrase it with SQL, program or React)"],
+          ["PROBLEM:", "Something needs you; it also pops up as a Mac notification"],
+      ])), ("chat", "In a Kiro chat", ul([
+          "Type \"ClientRequest session\" (or \"follow\"): Kiro posts the same lines in the chat, nothing else, and never asks questions.",
+          "!It runs <code>.venv/bin/python scripts/start-watch.py --next 840</code>. The first time, click Always allow (All workspaces).",
+          "The drafts, the editor tabs and the notifications never depend on the chat.",
+      ])), ("commands", "Commands", table(["Command (in the repo)", "Does"], [
+          [".venv/bin/python scripts/session.py", "A client session (the one to use)"],
+          [".venv/bin/python scripts/start-watch.py --check", "Screen permission, meeting window, Bedrock"],
+          [".venv/bin/python scripts/start-watch.py --status", "Running? The last log lines"],
+          [".venv/bin/python scripts/start-watch.py --stop", "Stop a background watcher"],
+          [".venv/bin/python scripts/start-watch.py --once shot.png", "Draft from one screenshot, without a meeting"],
+          [".venv/bin/python scripts/start-watch.py --follow", "Show the log in a terminal (outside a session)"],
+          ["python3.12 scripts/setup.py --test", "Fresh clone to ready, with the tests"],
+          ["python3 scripts/build_docs.py", "Rebuild these cards"],
+      ])), ("fix", "When a request doesn't appear", table(["Check", "How"], [
+          ["Is a session running?", "The terminal shows OK lines; if not, start scripts/session.py"],
+          ["Did it see the meeting?", "An OK: watching Google Chrome: Meet line; WAIT means bring the Meet window to the front"],
+          ["Was it skipped?", "A SKIPPED line: rephrase with SQL, program or React"],
+          ["Is Screen Recording on?", "System Settings, Privacy & Security, Screen Recording: Kiro (or Terminal) on"],
+          ["The full log", "~/Library/Logs/clientrequest.log"],
+          ["Start fresh", "Delete Output/History, the three files and requests.log in Output/, and .clientrequest/"],
+      ])), ("setup", "One-time setup (done Dec 30, 2026)", ul([
+          "python3.12 scripts/setup.py --test; terraform apply in terraform/clientrequest (work2); python3 scripts/create-key.py (profile clientrequest).",
+          "Screen Recording allowed for Kiro. Models in config.json: Nova Lite and Nova Pro; Claude after the Anthropic use-case form in the Bedrock console.",
+          "Never use it in an interview or a test where AI help isn't allowed.",
+      ]))], public=False)
+
+
+INDEX = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClientRequest · Cards</title>
+<link rel="stylesheet" href="cards.css">
+</head>
+<body>
+<nav class="topnav">{back}<span class="title">ClientRequest</span><span class="tag">Built and tested · phase 1</span></nav>
+<div class="hero">
+  <div class="label">Architecture cards</div>
+  <h1>ClientRequest</h1>
+  <p>A first draft of a client's request (a SQL query, a program or a React UI) while the meeting is still going: read from the meeting
+  window, drafted by a model, opened in the editor in seconds.</p>
+</div>
+<div class="wrap">
+  <div class="info-box">
+    <h3>How to read these cards</h3>
+    <p>Card 001 is the idea, 002 the architecture, 003 how a request is recognized, 004 the Output folder, 005 safety and cost, 006 the tests,
+    007 the roadmap.{extra} By Fred Jabbari, FFJ Consulting LLC.</p>
+  </div>
+  <div class="cards-grid">
+{tiles}  </div>
+  <footer class="site">ClientRequest · FFJ Consulting LLC</footer>
+</div>
+</body>
+</html>
+"""
+
+
+def tiles(cards) -> str:
+    out = ""
+    for f, n, icon, tag, short, text, _pub, _h in cards:
+        out += f"""    <div class="card" onclick="window.location.href='{f}'">
+      <div class="card-number">{n}</div>
+      <div class="card-icon">{icon}</div>
+      <span class="card-tag">{e(tag)}</span>
+      <h2>{n} · {e(short)}</h2>
+      <p>{e(text)}</p>
+      <div class="card-footer"><span class="status">Ready</span><a class="card-link" href="{f}">Open →</a></div>
+    </div>
+"""
+    return out
+
+
+def write(dest: Path, cards, back: str, extra: str) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    for f, *_rest, h in cards:
+        (dest / f).write_text(h)
+    (dest / "index.html").write_text(INDEX.format(back=back, extra=extra, tiles=tiles(cards)))
+    for asset in ("cards.css", "cards.js"):
+        if dest != DOCS:
+            shutil.copy(DOCS / asset, dest / asset)
+
+
+def main() -> int:
+    old = DOCS / "001-design.html"
+    if old.exists():
+        old.unlink()  # replaced by cards 001 to 007
+    write(DOCS, CARDS, "", " Card 008 is the Startup card: how to run a session.")
+    print(f"Docs/: {len(CARDS)} cards")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>007 · Roadmap · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">007 · Roadmap</span></nav>
+<div class="hero"><div class="label">Card 007 · Built and designed · Dec 30, 2026</div><h1>ClientRequest: roadmap</h1>
+<p>Phase 1 is built: watching, detection, drafts, the Output folder and the session script. Phase 2 turns a confirmed draft into working, tested code.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+<a href="#p1">Phase 1: built and tested</a><a href="#p2">Phase 2: designed, not built</a></aside>
+<main class="main">
+<div class="section" id="p1"><div class="sh"><h2>Phase 1: built and tested</h2></div>
+<div class="card"><ul><li>Watch the meeting window; read requests from the chat or a shared screen.</li><li>Draft SQL, a Python program or a React UI with assumptions and questions.</li><li>Output and numbered History; one log line per draft; a session script that checks and keeps it running.</li></ul></div>
+</div>
+
+<div class="section" id="p2"><div class="sh"><h2>Phase 2: designed, not built</h2></div>
+<div class="card flush"><table>
+<tr><th>Item</th><th>Decision</th><th>Risk</th><th>Done means</th></tr>
+<tr><td><b>Generate</b></td><td>A command turns the confirmed draft into a small project (schema and sample data, a package, a React app)</td><td>Drafts that guessed the schema wrong</td><td>The client's corrections are applied before generating</td></tr>
+<tr><td><b>Build and test</b></td><td>Generated tests run locally; SQL runs against SQLite with sample rows</td><td>Slow feedback in a meeting</td><td>Results in under a minute</td></tr>
+<tr><td><b>Demo</b></td><td>One command starts the app or shows the query result</td><td>Setup on a new machine</td><td>Runs from a fresh clone</td></tr>
+<tr><td><b>Document</b></td><td>A one-page summary for the client</td><td>Too long to read in the meeting</td><td>Fits on one screen</td></tr>
+<tr><td><b>Better reading</b></td><td>Claude as the drafting model</td><td>Account approval step</td><td>Same tests pass with the new model</td></tr>
+</table></div>
+</div>
+
+</main></div>
+<script src="cards.js"></script>
+</body></html>

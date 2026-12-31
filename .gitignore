@@ -14,3 +14,6 @@ backend.s3.tfbackend
 Output/*
 !Output/.gitkeep
 .clientrequest/
+publish.env
+publish-public.env
+public-site/

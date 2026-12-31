@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>005 · Safety and cost · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">005 · Safety and cost</span></nav>
+<div class="hero"><div class="label">Card 005 · Built and tested · Dec 30, 2026</div><h1>ClientRequest: safety, privacy and cost</h1>
+<p>What is captured, what leaves the Mac, what the cloud may do, and what it costs.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+<a href="#privacy">Privacy</a><a href="#cloud">Cloud permission</a><a href="#cost">Cost</a></aside>
+<main class="main">
+<div class="section" id="privacy"><div class="sh"><h2>Privacy</h2></div>
+<div class="card"><ul><li>Only the meeting window is captured, never the whole screen; the snapshot is kept in memory and a temporary folder only.</li><li>The text is read on the Mac. Only a new, still request is sent to the model, with its snapshot. The model service keeps no prompts or images.</li><li>Drafts stay on the Mac, outside version control.</li><li>Used openly: the consultant tells the client that an assistant is drafting as they talk.</li></ul></div>
+</div>
+
+<div class="section" id="cloud"><div class="sh"><h2>Cloud permission</h2></div>
+<div class="card"><ul><li>One cloud identity for the Mac, allowed to call the chosen models and nothing else (tested: storage and other models are refused).</li><li>Created with Terraform; its key is created by a script and never printed or stored in Terraform state.</li></ul></div>
+</div>
+
+<div class="section" id="cost"><div class="sh"><h2>Cost</h2></div>
+<div class="card flush"><table>
+<tr><th>Item</th><th>Cost</th></tr>
+<tr><td><b>A screen with no request</b></td><td>Nothing: the word check runs on the Mac</td></tr>
+<tr><td><b>A request checked and drafted</b></td><td>About 1 to 3 cents</td></tr>
+<tr><td><b>Idle</b></td><td>Nothing: no servers, nothing running in the cloud</td></tr>
+</table></div>
+</div>
+
+</main></div>
+<script src="cards.js"></script>
+</body></html>
