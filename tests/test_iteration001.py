@@ -60,12 +60,12 @@ def test_dot_rule_forces_the_kind_and_instructions_reach_the_draft(eng):
     eng.brain.check = lambda p, i: '{"request": false}'  # the model isn't sure; Fred is
     eng.command(".", "use PostgreSQL window functions")
     eng.command(".", "postgres")
-    eng.candidate("meet", "screen", None, chat="teachers by department with counts")
+    eng.candidate("meet", "screen", None, chat="list the teachers by department with counts")
     eng.command(".", "react")
     assert (eng.brain.out / "REACT.jsx").exists()
     p = eng.prompts[-1]
     assert "use PostgreSQL window functions" in p and "Use PostgreSQL syntax" not in p  # postgres applies to SQL only
-    eng.candidate("meet", "screen", None, chat="teachers by department as a query")
+    eng.candidate("meet", "screen", None, chat="list teachers by department as a query")
     eng.command(".", "sql")
     assert "Use PostgreSQL syntax" in eng.prompts[-1] and "use PostgreSQL window functions" in eng.prompts[-1]
 
