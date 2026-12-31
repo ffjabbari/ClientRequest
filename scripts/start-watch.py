@@ -130,6 +130,8 @@ def main(argv: list[str]) -> int:
             print("".join(watch.LOG.read_text().splitlines(keepends=True)[-8:]))
         return 0
     if "--stop" in argv:
+        from clientrequest import service
+        service.stop()  # the background service, if a session started it
         pid = running()
         if pid:
             os.kill(pid, signal.SIGTERM)
@@ -155,11 +157,9 @@ def main(argv: list[str]) -> int:
     if running():
         print(f"already watching (pid {running()}). Stop with --stop.")
         return 0
-    watch.STATE.mkdir(exist_ok=True)
-    watch.LOG.parent.mkdir(parents=True, exist_ok=True)
-    with watch.LOG.open("a") as logf:
-        p = subprocess.Popen([sys.executable, __file__, "--foreground"], stdout=logf, stderr=logf, start_new_session=True, cwd=ROOT)  # noqa: S603
-    print(f"watching (pid {p.pid}). Drafts appear in {ROOT / cfg['output_dir']}. Stop with: .venv/bin/python scripts/start-watch.py --stop")
+    from clientrequest import service
+    service.start()  # a macOS background service: works from any terminal, restarted if it stops
+    print(f"watching (background service). Drafts appear in {ROOT / cfg['output_dir']}. Stop with: python3 scripts/start-watch.py --stop")
     return 0
 
 

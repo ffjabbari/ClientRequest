@@ -24,6 +24,7 @@ def main(argv: list[str]) -> int:
         run([sys.executable, "-m", "venv", str(venv)])
     py = str(venv / "bin" / "python")
     run([py, "-m", "pip", "install", "-q", "-e", ".[dev]"])
+    run([py, "-c", "import sys; sys.path.insert(0, 'src'); from clientrequest import service; print('launcher:', service.build_launcher())"])
     if "--test" in argv:
         run([py, "-m", "pytest"])
     print("Ready. Next: .venv/bin/python scripts/start-watch.py --check")

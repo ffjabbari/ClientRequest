@@ -11,7 +11,7 @@
 <a href="#start">Start a session</a><a href="#flow">What happens</a><a href="#lines">The lines</a><a href="#chat">In a Kiro chat</a><a href="#commands">Commands</a><a href="#fix">When a request doesn't appear</a><a href="#setup">One-time setup (done Dec 30, 2026)</a></aside>
 <main class="main">
 <div class="section" id="start"><div class="sh"><h2>Start a session</h2></div>
-<div class="card"><ul><li>In Kiro's terminal panel (Ctrl+`): <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; .venv/bin/python scripts/session.py</code></li><li>It checks Screen Recording, the meeting window and Bedrock, starts the watcher and keeps it running, and prints one line per event.</li><li>Start it a few minutes before the client joins; a PROBLEM line before the meeting is easy to fix. Ctrl-C ends the session.</li></ul></div>
+<div class="card"><ul><li>In any terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/session.py</code> (it switches to the project's Python by itself).</li><li>The watcher runs as a macOS background service, started through a small launcher called ClientRequest. The first time ever, macOS shows its prompt and the Screen Recording page: turn on ClientRequest; the session continues by itself.</li><li>It checks Screen Recording, the meeting window and Bedrock, starts the watcher and keeps it running, and prints one line per event.</li><li>Start it a few minutes before the client joins; a PROBLEM line before the meeting is easy to fix. Ctrl-C ends the session.</li></ul></div>
 <div class="card"><pre class="code">OK: 2026-12-30 13:19:59 can see and read Google Chrome: Meet - ztu-pwuo-ifu
 OK: 2026-12-30 13:20:00 AWS Bedrock answers (profile clientrequest)
 SQL: 2026-12-30 13:25:10 Output/History/V016/SQL.sql: show students&#x27; last names
@@ -75,14 +75,14 @@ sequenceDiagram
 <tr><td><b>Is a session running?</b></td><td>The terminal shows OK lines; if not, start scripts/session.py</td></tr>
 <tr><td><b>Did it see the meeting?</b></td><td>An OK: watching Google Chrome: Meet line; WAIT means bring the Meet window to the front</td></tr>
 <tr><td><b>Was it skipped?</b></td><td>A SKIPPED line: rephrase with SQL, program or React</td></tr>
-<tr><td><b>Is Screen Recording on?</b></td><td>System Settings, Privacy &amp; Security, Screen Recording: Kiro (or Terminal) on</td></tr>
+<tr><td><b>Is Screen Recording on?</b></td><td>System Settings, Privacy &amp; Security, Screen &amp; System Audio Recording: ClientRequest on (not the terminal)</td></tr>
 <tr><td><b>The full log</b></td><td>~/Library/Logs/clientrequest.log</td></tr>
 <tr><td><b>Start fresh</b></td><td>Delete Output/History, the three files and requests.log in Output/, and .clientrequest/</td></tr>
 </table></div>
 </div>
 
 <div class="section" id="setup"><div class="sh"><h2>One-time setup (done Dec 30, 2026)</h2></div>
-<div class="card"><ul><li>python3.12 scripts/setup.py --test; terraform apply in terraform/clientrequest (work2); python3 scripts/create-key.py (profile clientrequest).</li><li>Screen Recording allowed for Kiro. Models in config.json: Nova Lite and Nova Pro; Claude after the Anthropic use-case form in the Bedrock console.</li><li>Never use it in an interview or a test where AI help isn't allowed.</li></ul></div>
+<div class="card"><ul><li>python3.12 scripts/setup.py --test; terraform apply in terraform/clientrequest (work2); python3 scripts/create-key.py (profile clientrequest).</li><li>Screen Recording allowed for ClientRequest (the launcher in .clientrequest/bin; do not delete it). Models in config.json: Nova Lite and Nova Pro; Claude after the Anthropic use-case form in the Bedrock console.</li><li>Never use it in an interview or a test where AI help isn't allowed.</li></ul></div>
 </div>
 
 </main></div>

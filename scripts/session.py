@@ -36,34 +36,15 @@ def say(kind: str, text: str) -> None:
 
 
 def preflight(cfg: dict) -> bool:
-    from clientrequest import bedrock, capture
-    good = True
-    wins = capture.windows()
-    if wins and not any(w["title"] for w in wins):
-        app = {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code", "kiro": "Kiro", "WarpTerminal": "Warp"}.get(
-            os.environ.get("TERM_PROGRAM", ""), "the app this terminal runs in")
-        say("PROBLEM", f"Screen Recording is off for {app}: System Settings, Privacy & Security, Screen & System Audio Recording, "
-                       f"turn on {app}, quit it (Cmd-Q), reopen it, and run the session again (or use Kiro's terminal panel, which is allowed)")
-        good = False
-    else:
-        win = capture.pick(wins, cfg["windows"])
-        if win:
-            with tempfile.TemporaryDirectory() as tmp:
-                p = Path(tmp) / "t.png"
-                if capture.snapshot(win["id"], p) and capture.read_text(p):
-                    say("OK", f"can see and read {win['app']}: {win['title'][:50]}")
-                else:
-                    say("PROBLEM", "found the meeting window but couldn't capture or read it")
-                    good = False
-        else:
-            say("WAIT", "no meeting window yet: open Google Meet (or Zoom or Teams); the session keeps looking")
+    """Only what this terminal can check: Bedrock. The screen is checked by the watcher itself (it runs as its own background program)."""
+    from clientrequest import bedrock
     try:
         bedrock.model(cfg["check_model"], cfg["aws_profile"], cfg["region"], 5)("Say OK", None)
         say("OK", f"AWS Bedrock answers (profile {cfg['aws_profile']})")
+        return True
     except Exception as exc:  # noqa: BLE001
         say("PROBLEM", f"can't reach AWS Bedrock: {str(exc)[:120]}")
-        good = False
-    return good
+        return False
 
 
 class Tail:
@@ -87,45 +68,46 @@ class Tail:
         return [x for x in text.splitlines() if x.strip()]
 
 
+def watcher_pid() -> int | None:
+    try:
+        pid = int((watch.STATE / "watch.pid").read_text())
+        os.kill(pid, 0)
+        return pid
+    except (OSError, ValueError):
+        return None
+
+
 def main() -> int:
+    from clientrequest import service
     cfg = watch.load_config()
-    subprocess.run([PY, START, "--stop"], cwd=ROOT, capture_output=True, check=False)  # one watcher only: this session's
     say("OK", "ClientRequest session starting")
     if not preflight(cfg):
-        say("PROBLEM", "the session did not start: fix the line(s) above, then run it again. Once it starts, it keeps running until Ctrl-C")
+        say("PROBLEM", "the session did not start: fix the line above, then run it again. Once it starts, it keeps running until Ctrl-C")
         watch.notify("ClientRequest: problem", "Session not started: see the terminal")
         return 1
     drafts, events = Tail(ROOT / cfg["output_dir"] / "requests.log"), Tail(watch.EVENTS)
+    subprocess.run([PY, START, "--stop"], cwd=ROOT, capture_output=True, check=False)  # an older watcher started another way
+    service.start()  # macOS keeps it running (and restarts it) until the session ends
+    say("OK", "watcher started as a background service; type requests in the meeting chat. Ctrl-C ends the session")
     stop = {"now": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
-    child, restarts = None, []
+    quiet_since = time.monotonic()
     try:
         while not stop["now"]:
-            if child is None or child.poll() is not None:
-                if child is not None:
-                    say("PROBLEM", f"the watcher stopped (exit {child.returncode}); restarting it")
-                    watch.notify("ClientRequest: problem", "The watcher stopped; restarting it")
-                restarts = [t for t in restarts if time.monotonic() - t < 300] + [time.monotonic()]
-                if len(restarts) > 5:
-                    say("PROBLEM", "the watcher keeps stopping; see ~/Library/Logs/clientrequest.log")
-                    watch.notify("ClientRequest: problem", "The watcher keeps stopping: see the terminal")
-                    return 1
-                with watch.LOG.open("a") as logf:
-                    child = subprocess.Popen([PY, START, "--foreground"], cwd=ROOT, stdout=logf, stderr=logf)  # noqa: S603
-            for line in events.lines():
+            for line in events.lines() + drafts.lines():
                 print(line, flush=True)
-            for line in drafts.lines():
-                print(line, flush=True)
+            if watcher_pid():
+                quiet_since = time.monotonic()
+            elif time.monotonic() - quiet_since > 60:
+                say("PROBLEM", "the watcher has not been running for a minute; see ~/Library/Logs/clientrequest.log")
+                watch.notify("ClientRequest: problem", "The watcher is not running: see the terminal")
+                quiet_since = time.monotonic()
             time.sleep(1)
     except KeyboardInterrupt:
         pass
     finally:
-        if child and child.poll() is None:
-            child.terminate()
-            try:
-                child.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                child.kill()
+        service.stop()
+        time.sleep(2)
         for line in events.lines() + drafts.lines():
             print(line, flush=True)
         say("OK", "ClientRequest session ended")

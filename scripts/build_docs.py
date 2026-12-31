@@ -225,7 +225,8 @@ card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to
      "Start it before the client joins, read one line per request, and know what to do when something is off.",
      "Start a session, the commands, the Kiro chat log, and what to check when a request doesn't appear.",
      [("start", "Start a session", ul([
-         "!In Kiro's terminal panel (Ctrl+`): <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; .venv/bin/python scripts/session.py</code>",
+         "!In any terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/session.py</code> (it switches to the project's Python by itself).",
+         "The watcher runs as a macOS background service, started through a small launcher called ClientRequest. The first time ever, macOS shows its prompt and the Screen Recording page: turn on ClientRequest; the session continues by itself.",
          "It checks Screen Recording, the meeting window and Bedrock, starts the watcher and keeps it running, and prints one line per event.",
          "Start it a few minutes before the client joins; a PROBLEM line before the meeting is easy to fix. Ctrl-C ends the session.",
      ]) + pre("OK: 2026-12-30 13:19:59 can see and read Google Chrome: Meet - ztu-pwuo-ifu\nOK: 2026-12-30 13:20:00 AWS Bedrock answers (profile clientrequest)\n"
@@ -254,12 +255,12 @@ card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to
           ["Is a session running?", "The terminal shows OK lines; if not, start scripts/session.py"],
           ["Did it see the meeting?", "An OK: watching Google Chrome: Meet line; WAIT means bring the Meet window to the front"],
           ["Was it skipped?", "A SKIPPED line: rephrase with SQL, program or React"],
-          ["Is Screen Recording on?", "System Settings, Privacy & Security, Screen Recording: Kiro (or Terminal) on"],
+          ["Is Screen Recording on?", "System Settings, Privacy & Security, Screen & System Audio Recording: ClientRequest on (not the terminal)"],
           ["The full log", "~/Library/Logs/clientrequest.log"],
           ["Start fresh", "Delete Output/History, the three files and requests.log in Output/, and .clientrequest/"],
       ])), ("setup", "One-time setup (done Dec 30, 2026)", ul([
           "python3.12 scripts/setup.py --test; terraform apply in terraform/clientrequest (work2); python3 scripts/create-key.py (profile clientrequest).",
-          "Screen Recording allowed for Kiro. Models in config.json: Nova Lite and Nova Pro; Claude after the Anthropic use-case form in the Bedrock console.",
+          "Screen Recording allowed for ClientRequest (the launcher in .clientrequest/bin; do not delete it). Models in config.json: Nova Lite and Nova Pro; Claude after the Anthropic use-case form in the Bedrock console.",
           "Never use it in an interview or a test where AI help isn't allowed.",
       ]))], public=False)
 

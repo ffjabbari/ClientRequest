@@ -116,6 +116,18 @@ def run(cfg: dict, once_image: Path | None = None) -> int:  # noqa: C901 - the l
     steady = detect.Steady(cfg["stable_snapshots"], cfg["min_text_chars"])
     stop = {"now": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
+    if not capture.allowed():
+        # macOS needs Fred's yes once. Show its prompt and the Settings page, then stop: the background service starts the watcher
+        # again in a few seconds, and a new start sees the permission (a running program would not).
+        marker = STATE / "asked-permission"
+        if not marker.exists() or time.time() - marker.stat().st_mtime > 300:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+            capture.ask_permission()
+            event("PROBLEM", "one-time step: in the Settings window that just opened, turn on ClientRequest (Screen & System Audio Recording); "
+                             "it continues by itself", alert=True, every=0)
+        time.sleep(15)
+        return 3
     event("OK", "watching started; looking for a Meet, Zoom or Teams meeting window", alert=True, every=0)
     missing_since, seen_window, failures = None, None, 0
     with tempfile.TemporaryDirectory() as tmp:

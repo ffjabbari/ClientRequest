@@ -21,8 +21,10 @@ python3 scripts/create-key.py                           # once: the Bedrock-only
 .venv/bin/python scripts/start-watch.py                 # start watching (background); --stop, --status, --foreground
 .venv/bin/python scripts/start-watch.py --once shot.png # draft from one screenshot, without a meeting
 ```
-Run Terraform with `env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY`. The first time, allow Screen Recording for the app you start it
-from: System Settings, Privacy & Security, Screen Recording, turn on Terminal (or VS Code or Kiro), then quit and reopen that app.
+Run Terraform with `env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY`. Start a session from any terminal (`python3 scripts/session.py` works:
+the scripts switch to the project's Python). The watcher runs as a macOS background service through a small launcher,
+`.clientrequest/bin/ClientRequest`, so macOS asks once ever to let "ClientRequest" record the screen (the session opens that prompt and
+the Settings page, and carries on by itself once you turn it on). Don't delete that launcher: a rebuilt one has to be allowed again.
 Every draft also adds one line to `Output/requests.log` (`SQL: <time> <file>: <request>`); `--follow` shows it live, and each new draft opens in Kiro (`open_with` in `config.json`).
 Log: `~/Library/Logs/clientrequest.log`. Start over: delete `Output/History`, the three files in `Output/`, and `.clientrequest/`.
 

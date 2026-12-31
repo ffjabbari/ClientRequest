@@ -52,3 +52,19 @@ def read_text(path: Path) -> str:
             box = obs.boundingBox()
             lines.append((-round(box.origin.y, 2), box.origin.x, str(cand[0].string())))
     return "\n".join(t for _, _, t in sorted(lines))
+
+
+SETTINGS_PANE = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+
+
+def allowed() -> bool:
+    """True if macOS lets this program read other apps' windows (Screen & System Audio Recording)."""
+    import Quartz
+    return bool(Quartz.CGPreflightScreenCaptureAccess())
+
+
+def ask_permission() -> None:
+    """Show macOS's own prompt (it adds this program to the Screen Recording list) and open that Settings page."""
+    import Quartz
+    Quartz.CGRequestScreenCaptureAccess()
+    subprocess.run(["/usr/bin/open", SETTINGS_PANE], check=False, capture_output=True)  # noqa: S603
