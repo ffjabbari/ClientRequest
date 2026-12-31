@@ -8,7 +8,7 @@
 <div class="hero"><div class="label">Card 011 · Startup · Dec 31, 2026</div><h1>ClientRequest: getting started (private)</h1>
 <p>From nothing to a first draft in Google Meet in five minutes: start a session, try each kind of request, use the commands and the UI.</p></div>
 <div class="layout"><aside class="toc"><h4>On this page</h4>
-<a href="#start">1. Start a session</a><a href="#meet">2. Open the meeting</a><a href="#try">3. Try it, step by step</a><a href="#commands">4. The commands</a><a href="#ui">5. The ClientRequest UI</a><a href="#inputs">6. The other inputs</a><a href="#where">7. Where the drafts are</a><a href="#kiro">8. In a Kiro chat (optional)</a></aside>
+<a href="#start">1. Start a session</a><a href="#meet">2. Open the meeting</a><a href="#try">3. Try it, step by step</a><a href="#commands">4. The commands</a><a href="#ui">5. The ClientRequest UI</a><a href="#inputs">6. The other inputs</a><a href="#answers">Questions and answers</a><a href="#where">7. Where the drafts are</a><a href="#kiro">8. In a Kiro chat (optional)</a></aside>
 <main class="main">
 <div class="section" id="start"><div class="sh"><h2>1. Start a session</h2></div>
 <div class="card"><ul><li>In a terminal: <code>cd ~/REPO_CURSOR/ClientRequest</code> then <code>python3 scripts/clientrequest.py</code> (<code>python3 scripts/session.py</code> is the same program).</li><li>It checks AWS, starts the watcher in the background, opens the ClientRequest UI in the browser, and prints one line per event.</li><li>Leave the terminal open. Ctrl-C ends the session. Start it a few minutes before the client joins.</li><li>The very first time on a Mac, macOS asks to let ClientRequest record the screen: turn it on in the Settings window that opens; the session carries on by itself.</li></ul></div>
@@ -36,6 +36,8 @@ OK: ... watching the meeting: Google Chrome - Meet - abc-defg-hij</pre></div>
 <tr><td><b>8</b></td><td>Share a document with two requests; type ... sta (the first letters of the one you want)</td><td>A draft of that part only</td></tr>
 <tr><td><b>9</b></td><td>Type ... I see you want this as a React page</td><td>A React draft of the document shown, guided by your words</td></tr>
 <tr><td><b>10</b></td><td>Type :doc Acme call: they want teachers by department</td><td>NOTE: and DOC: lines with both links, in about 10 seconds</td></tr>
+<tr><td><b>11</b></td><td>Turn on captions in Meet (CC). Ask a question in the chat or out loud, then type :o</td><td>ANSWER: Output/A001/a001.md; open it with the Markdown preview</td></tr>
+<tr><td><b>12</b></td><td>Ask another question; type :m, answer it yourself out loud (captions on), then type :o</td><td>a002.md: what you said, what was right, what to add</td></tr>
 </table></div>
 <div class="note">Only Fred types commands. In the meeting chat a command counts only from Fred; the client just talks, types or shows a screen.</div>
 </div>
@@ -59,6 +61,11 @@ OK: ... watching the meeting: Google Chrome - Meet - abc-defg-hij</pre></div>
 <tr><td><b>:note xxx / ...note: xxx</b></td><td>Write a DailyNote with xxx (label from-clientrequest); NOTE: shows its link</td></tr>
 <tr><td><b>:doc xxx / ...doc: xxx</b></td><td>Write a DailyNote and a Google Doc with the same content, linked both ways; DOC: shows the Doc's link</td></tr>
 <tr><td><b>note xxx / doc xxx</b></td><td>The same, without a prefix: only in the session terminal and the UI</td></tr>
+<tr><td><b>:n  (no)</b></td><td>A client's question: you answer it, ClientRequest stays out</td></tr>
+<tr><td><b>:o  (only you)</b></td><td>Answer it now: Output/Annn/annn.md and Output/ANSWER.md (the only command that writes an answer)</td></tr>
+<tr><td><b>:y  (yes, after me)</b></td><td>You answer first; type :o when done for the full answer built on yours</td></tr>
+<tr><td><b>:m  (my answer, review it)</b></td><td>You answer; type :o when done for comments: what was right, what to add or correct</td></tr>
+<tr><td><b>:o how</b></td><td>Answer the question on screen that starts with how</td></tr>
 </table></div>
 <div class="note">The client gives the request; you only confirm or explain it: . to draft what was noticed, ... to take the document shown.</div>
 </div>
@@ -75,6 +82,10 @@ OK: ... watching the meeting: Google Chrome - Meet - abc-defg-hij</pre></div>
 <tr><td><b>Notes labeled ClientRequest</b></td><td>Give a DailyNotes note the label ClientRequest; what you add to it is read exactly, even from the phone</td></tr>
 <tr><td><b>Choose inputs</b></td><td>@ notes watches only notes; @@ watches everything again</td></tr>
 </table></div>
+</div>
+
+<div class="section" id="answers"><div class="sh"><h2>Questions and answers</h2></div>
+<div class="card"><ul><li>ClientRequest reads the screen; it does not hear the call. Turn on captions in Google Meet (CC) so spoken questions and answers are on screen.</li><li>Questions typed in the chat, on a shared screen or in your notes work without captions. The latest question seen is the one :o answers.</li><li>Only :o writes. :n tells it to stay out; :y and :m tell it to listen to your answer first.</li><li>Each session gets one folder, Output/A001, A002 ...; each answer is a file a001.md, a002.md ...; Output/ANSWER.md is the latest.</li><li>Open an answer with the Markdown preview (in Kiro or VS Code: <code>Cmd+Shift+V</code>): the question, what you said, the answer, what to add and what to check each show in their own colored box.</li></ul></div>
 </div>
 
 <div class="section" id="where"><div class="sh"><h2>7. Where the drafts are</h2></div>

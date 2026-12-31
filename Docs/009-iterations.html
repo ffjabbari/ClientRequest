@@ -31,6 +31,10 @@
 <tr><td><b>...note xxx or :note: xxx</b></td><td>Write a DailyNote with xxx (any case: ...Note:, :NOTE)</td><td>:note Acme wants reports by Friday</td></tr>
 <tr><td><b>...doc xxx or :doc: xxx</b></td><td>Write a DailyNote and a Google Doc with the same content, each linked to the other</td><td>:doc Acme call summary</td></tr>
 <tr><td><b>note xxx / doc xxx</b></td><td>The same without a prefix, in the session terminal and the UI only</td><td>doc Acme call summary</td></tr>
+<tr><td><b>:n</b></td><td>The client asked a question: Fred answers it, ClientRequest stays out (nothing written)</td><td>:n · :nn · :nnn:</td></tr>
+<tr><td><b>:o</b></td><td>Answer it now; the only command that writes an answer (Output/Annn/annn.md)</td><td>:o · :OO · :o how do you</td></tr>
+<tr><td><b>:y</b></td><td>Fred answers first; on :o, the full answer built on what he said</td><td>:y · :yyy</td></tr>
+<tr><td><b>:m</b></td><td>Fred answers; on :o, comments: what was right, what to add or correct</td><td>:m · :mm:</td></tr>
 </table></div>
 <div class="note">Commands count only from Fred: his own chat messages, the terminal, the UI, his notes and documents. Text on the client's shared screen is never run as a command.</div>
 </div>

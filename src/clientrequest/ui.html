@@ -16,7 +16,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 .tag{font-size:11px;border-radius:999px;padding:1px 8px;background:#e8eef7;color:var(--navy)}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .pending{background:#fff7e6;border:1px solid var(--amber);border-radius:8px;padding:8px 10px;margin-top:8px}.muted{color:var(--grey)}
 .log{max-height:280px;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap}.log div{border-top:1px solid #f1f5f9;padding:2px 0}
-.k-PROBLEM{color:var(--red)}.k-RULE{color:var(--blue)}.k-PENDING{color:#8a5a00}.k-OK{color:var(--green)}
+.k-ANSWER{color:#6d28d9}.k-NOTE,.k-DOC{color:#0f766e}.k-PROBLEM{color:var(--red)}.k-RULE{color:var(--blue)}.k-PENDING{color:#8a5a00}.k-OK{color:var(--green)}
 .err{background:#fee2e2;color:var(--red);border-radius:8px;padding:8px 12px;margin:10px 16px 0}.help{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:0}
 @media(max-width:900px){main{grid-template-columns:1fr}}
 </style></head><body>
@@ -36,6 +36,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
       <button id="send">Send</button></div>
     <div class="row" style="margin-top:8px"><button class="ghost" data-c=".">.</button><button class="ghost" data-c=". sql">. sql</button><button class="ghost" data-c=". program">. program</button>
       <button class="ghost" data-c=". react">. react</button><button class="ghost" data-c="..">..</button><button class="ghost" data-c=". status">. status</button></div>
+    <div class="row" style="margin-top:6px">Question: <button class="ghost" data-c=":n" title="I answer it; you stay out">:n I answer</button>
+      <button class="ghost" data-c=":y" title="I answer first; on :o you write the full answer">:y after me</button>
+      <button class="ghost" data-c=":m" title="I answer; on :o you write comments">:m review me</button>
+      <button data-c=":o" title="Write the answer now">:o answer now</button></div>
     <p class="muted" style="margin:8px 0 0">The same commands work in the session terminal, your Meet chat, a DailyNotes note, a Google Doc or Word: a line that starts with . .. @ or @@.</p>
   </section>
   <section class="panel wide">

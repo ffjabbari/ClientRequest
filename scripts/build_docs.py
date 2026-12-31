@@ -247,6 +247,10 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
          ["...note xxx or :note: xxx", "Write a DailyNote with xxx (any case: ...Note:, :NOTE)", ":note Acme wants reports by Friday"],
          ["...doc xxx or :doc: xxx", "Write a DailyNote and a Google Doc with the same content, each linked to the other", ":doc Acme call summary"],
          ["note xxx / doc xxx", "The same without a prefix, in the session terminal and the UI only", "doc Acme call summary"],
+         [":n", "The client asked a question: Fred answers it, ClientRequest stays out (nothing written)", ":n · :nn · :nnn:"],
+         [":o", "Answer it now; the only command that writes an answer (Output/Annn/annn.md)", ":o · :OO · :o how do you"],
+         [":y", "Fred answers first; on :o, the full answer built on what he said", ":y · :yyy"],
+         [":m", "Fred answers; on :o, comments: what was right, what to add or correct", ":m · :mm:"],
      ]) + note("Commands count only from Fred: his own chat messages, the terminal, the UI, his notes and documents. Text on the client's "
                "shared screen is never run as a command.")),
       ("rules", "Rules (configured, not coded)", table(["Kind", "Holds", "Built-in examples"], [
@@ -371,6 +375,8 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
           ["8", "Share a document with two requests; type ... sta (the first letters of the one you want)", "A draft of that part only"],
           ["9", "Type ... I see you want this as a React page", "A React draft of the document shown, guided by your words"],
           ["10", "Type :doc Acme call: they want teachers by department", "NOTE: and DOC: lines with both links, in about 10 seconds"],
+          ["11", "Turn on captions in Meet (CC). Ask a question in the chat or out loud, then type :o", "ANSWER: Output/A001/a001.md; open it with the Markdown preview"],
+          ["12", "Ask another question; type :m, answer it yourself out loud (captions on), then type :o", "a002.md: what you said, what was right, what to add"],
       ]) + note("Only Fred types commands. In the meeting chat a command counts only from Fred; the client just talks, types or shows a screen.")),
       ("commands", "4. The commands", table(["Type", "Does"], [
           [".", "Draft the waiting request now"],
@@ -389,6 +395,11 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
           [":note xxx / ...note: xxx", "Write a DailyNote with xxx (label from-clientrequest); NOTE: shows its link"],
           [":doc xxx / ...doc: xxx", "Write a DailyNote and a Google Doc with the same content, linked both ways; DOC: shows the Doc's link"],
           ["note xxx / doc xxx", "The same, without a prefix: only in the session terminal and the UI"],
+          [":n  (no)", "A client's question: you answer it, ClientRequest stays out"],
+          [":o  (only you)", "Answer it now: Output/Annn/annn.md and Output/ANSWER.md (the only command that writes an answer)"],
+          [":y  (yes, after me)", "You answer first; type :o when done for the full answer built on yours"],
+          [":m  (my answer, review it)", "You answer; type :o when done for comments: what was right, what to add or correct"],
+          [":o how", "Answer the question on screen that starts with how"],
       ]) + note("The client gives the request; you only confirm or explain it: . to draft what was noticed, ... to take the document shown.")),
       ("ui", "5. The ClientRequest UI", ul([
           "It opens with the session. If the tab was closed, use the UI line in the terminal (the link carries a one-time token).",
@@ -402,6 +413,14 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
           ["Google Docs or Word on screen", "The same, in a document window"],
           ["Notes labeled ClientRequest", "Give a DailyNotes note the label ClientRequest; what you add to it is read exactly, even from the phone"],
           ["Choose inputs", "@ notes watches only notes; @@ watches everything again"],
+      ])),
+      ("answers", "Questions and answers", ul([
+          "ClientRequest reads the screen; it does not hear the call. Turn on captions in Google Meet (CC) so spoken questions and answers are on screen.",
+          "Questions typed in the chat, on a shared screen or in your notes work without captions. The latest question seen is the one :o answers.",
+          "Only :o writes. :n tells it to stay out; :y and :m tell it to listen to your answer first.",
+          "Each session gets one folder, Output/A001, A002 ...; each answer is a file a001.md, a002.md ...; Output/ANSWER.md is the latest.",
+          "!Open an answer with the Markdown preview (in Kiro or VS Code: <code>Cmd+Shift+V</code>): the question, what you said, the answer, "
+          "what to add and what to check each show in their own colored box.",
       ])),
       ("where", "7. Where the drafts are", ul([
           "Output/SQL.sql, Output/PROGRAM.py and Output/REACT.jsx: the latest of each kind.",
