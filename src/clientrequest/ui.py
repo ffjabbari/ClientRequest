@@ -66,8 +66,8 @@ class App:
         return {"deleted": name}
 
     def command(self, line: str) -> dict:
-        if not commands.parse(line):
-            raise R.RuleError("a command starts with . .. @ or @@ (try . help)")
+        if not commands.parse(line, bare=True):
+            raise R.RuleError("a command starts with . .. ... : @ or @@, or is note / doc (try . help)")
         engine.send(line, "ui")
         return {"sent": line}
 

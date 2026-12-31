@@ -246,3 +246,36 @@ def test_what_counts_as_a_request():
         assert detect.looks_like_request(yes), yes
     for no in ("sounds good, I will get back to you on that tomorrow", "Client is in Houston, about 40 staff", "thanks!", "11:05 PM"):
         assert not detect.looks_like_request(no), no
+
+
+def test_note_and_doc_commands_in_every_form():
+    for line in (":Note: call notes", "...Note: call notes", "...Note call notes", "...note call notes", ":note call notes", ":NOTE call notes"):
+        assert commands.parse(line) == ("note", "call notes"), line
+    for line in ("...doc call notes", ":doc call notes", "...Doc: call notes", ":doc: call notes", ":DOC: call notes"):
+        assert commands.parse(line) == ("doc", "call notes"), line
+    assert commands.parse("note call notes") is None and commands.parse("note call notes", bare=True) == ("note", "call notes")
+    assert commands.parse("Doc call notes", bare=True) == ("doc", "call notes")
+    assert commands.parse(": notes for later") == (":", "notes for later")  # "notes" is not the note command
+
+
+def test_a_doc_command_asks_the_suite_and_reports_when_linked(eng):
+    sent = []
+    eng.emit = sent.extend
+    eng.command("doc", "Acme call: they want teachers by department")
+    ev = sent[0]
+    assert ev["type"] == "clientrequest.note.requested" and ev["source"] == "clientrequest" and ev["data"]["doc"] is True
+    assert ev["data"]["text"] == "Acme call: they want teachers by department"
+    eng.track([])
+    assert not any(s.startswith("NOTE") for s in eng.said)
+    eng.track([{"id": "n1", "link": f"clientrequest:{ev['id']}", "body": "Acme call"}])
+    assert any(s.startswith("NOTE: DailyNote written") for s in eng.said) and eng.notes_out
+    eng.track([{"id": "n1", "link": f"clientrequest:{ev['id']}", "body": "Acme call\n\nDocument: Acme call https://docs.google.com/d/1"}])
+    assert any("DOC: Google Doc linked both ways" in s and "https://docs.google.com/d/1" in s for s in eng.said) and not eng.notes_out
+
+
+def test_a_note_command_with_no_words_uses_the_waiting_request(eng):
+    sent = []
+    eng.emit = sent.extend
+    eng.candidate("meet", "screen", None, chat="write a sql to list all teachers by department")
+    eng.command("note", "")
+    assert sent[0]["data"]["text"] == "write a sql to list all teachers by department" and sent[0]["data"]["doc"] is False

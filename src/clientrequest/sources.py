@@ -21,6 +21,7 @@ class LabeledNotes:
     seen: dict = field(default_factory=dict)
     last: float = 0.0
     started: bool = False
+    last_items: list = field(default_factory=list)
 
     def changes(self, now: float | None = None) -> list[dict]:
         """[{"note_id", "title", "new": the added lines, "text": the whole note}] since the last call."""
@@ -29,7 +30,8 @@ class LabeledNotes:
             return []
         self.last = now
         out = []
-        for n in self.query():
+        self.last_items = self.query()
+        for n in self.last_items:
             if n.get("deleted_at") or self.label not in [str(x).lower() for x in (n.get("labels") or [])]:
                 continue
             text, nid = note_text(n), n.get("id", "")
@@ -55,7 +57,7 @@ def dailynotes_query(profile: str, region: str, table: str = "dailynotes"):
         items, start = [], None
         while True:
             r = t.query(KeyConditionExpression=Key("PK").eq("USER#fred") & Key("SK").begins_with("NOTE#"),
-                        ProjectionExpression="id, title, body, #i, labels, deleted_at", ExpressionAttributeNames={"#i": "items"},
+                        ProjectionExpression="id, title, body, #i, labels, deleted_at, link", ExpressionAttributeNames={"#i": "items"},
                         **({"ExclusiveStartKey": start} if start else {}))
             items += r["Items"]
             start = r.get("LastEvaluatedKey")

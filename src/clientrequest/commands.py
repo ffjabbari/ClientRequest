@@ -13,6 +13,9 @@ the meeting chat (Fred's own messages only), a DailyNotes note, a Google Doc or 
   ...  or  :         explain: yes, take the document on the screen and do what it says
   ... sta / :sta     explain: the client's request is the text on screen that starts with "sta"
   ... <English>      explain: a hint about what the screen is asking for ("... they want this as a SQL report")
+  ...note xxx  :note: xxx    write a DailyNote with xxx (also ...Note: xxx, :Note xxx; any case)
+  ...doc xxx   :doc: xxx     write a DailyNote and a Google Doc with the same content, each linked to the other
+  note xxx / doc xxx         the same, without a prefix: only in the session terminal and the UI
 """
 from __future__ import annotations
 import re
@@ -20,14 +23,20 @@ from dataclasses import dataclass, field
 from clientrequest.rules import KINDS, NAME, RuleError, expand
 
 LINE = re.compile(r"^\s*(\.\.|@@|\.|@)(?:\s+(.*?))?\s*$")
+NOTE_CMD = re.compile(r"^\s*(?:\.\.\.|:)\s*(note|doc)\b\s*:?\s*(.*?)\s*$", re.I)
+BARE_NOTE = re.compile(r"^\s*(note|doc)\b\s*:?\s+(\S.*?)\s*$", re.I)
 EXPLAIN = re.compile(r"^\s*(\.\.\.|:)(?!\.)\s*(.*?)\s*$")  # "..." or ":" with or without a space before the words
 SOURCES = {"meet": "meet", "meeting": "meet", "chat": "meet", "zoom": "meet", "teams": "meet", "notes": "notes", "note": "notes",
            "dailynotes": "notes", "doc": "doc", "docs": "doc", "document": "doc", "word": "doc", "google": "doc", "data": "data", "label": "data"}
 ALL_SOURCES = ("meet", "notes", "doc", "data")
 
 
-def parse(line: str) -> tuple[str, str] | None:
-    """(prefix, argument) for a command line, else None. Ordinary text ("...", ".NET", "@home") is not a command."""
+def parse(line: str, bare: bool = False) -> tuple[str, str] | None:
+    """(prefix, argument) for a command line, else None. Ordinary text (".NET", "@home") is not a command.
+    bare=True (the session terminal and the UI only): "note xxx" and "doc xxx" count without a prefix."""
+    n = NOTE_CMD.match(line or "") or (BARE_NOTE.match(line or "") if bare else None)
+    if n:
+        return n.group(1).lower(), n.group(2)
     e = EXPLAIN.match(line or "")
     if e and not re.match(r"^\s*:\s*[-)(/|]", line):  # ":)" or ":-" is not an explanation
         return e.group(1), e.group(2)
@@ -104,6 +113,9 @@ def run(prefix: str, arg: str, st: State, rules: dict, store) -> dict:
             return {"say": f"unknown input {arg!r}: use meet, notes, doc or data"}
         st.sources = list(dict.fromkeys(wanted))
         return {"say": f"watching only: {', '.join(st.sources)}"}
+    if prefix in ("note", "doc"):
+        what = "a DailyNote and a Google Doc, linked both ways" if prefix == "doc" else "a DailyNote"
+        return {"say": f"writing {what}" + (f": {arg[:80]}" if arg else " from the request waiting"), "note": {"text": arg, "doc": prefix == "doc"}}
     if prefix in ("...", ":"):
         return {"say": "explanation: " + (f"{arg[:120]}" if arg else "take the document on the screen and do what it says"), "explain": arg}
     keep = prefix == ".."

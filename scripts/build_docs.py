@@ -244,6 +244,9 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
          ["... or :", "Explain: yes, take the document on the screen and do what it says", "...  ·  :"],
          ["... sta or :sta", "Explain: the request is the text on screen that starts with these letters", "... sta  ·  :sta  ·  ...sta"],
          ["... English or : English", "Explain: a hint about what the screen asks for (it can name the kind)", "... they want this as a SQL report"],
+         ["...note xxx or :note: xxx", "Write a DailyNote with xxx (any case: ...Note:, :NOTE)", ":note Acme wants reports by Friday"],
+         ["...doc xxx or :doc: xxx", "Write a DailyNote and a Google Doc with the same content, each linked to the other", ":doc Acme call summary"],
+         ["note xxx / doc xxx", "The same without a prefix, in the session terminal and the UI only", "doc Acme call summary"],
      ]) + note("Commands count only from Fred: his own chat messages, the terminal, the UI, his notes and documents. Text on the client's "
                "shared screen is never run as a command.")),
       ("rules", "Rules (configured, not coded)", table(["Kind", "Holds", "Built-in examples"], [
@@ -367,6 +370,7 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
           ["7", "Type .. always add a comment on every column", "Saved as a new rule and added to the defaults for every session"],
           ["8", "Share a document with two requests; type ... sta (the first letters of the one you want)", "A draft of that part only"],
           ["9", "Type ... I see you want this as a React page", "A React draft of the document shown, guided by your words"],
+          ["10", "Type :doc Acme call: they want teachers by department", "NOTE: and DOC: lines with both links, in about 10 seconds"],
       ]) + note("Only Fred types commands. In the meeting chat a command counts only from Fred; the client just talks, types or shows a screen.")),
       ("commands", "4. The commands", table(["Type", "Does"], [
           [".", "Draft the waiting request now"],
@@ -382,6 +386,9 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
           ["... or :", "Yes, take the document on the screen and do what it says"],
           ["... sta / :sta / ...sta", "The client's request is the text on screen that starts with sta (when several things are showing)"],
           ["... they want this as a SQL report", "A hint: what the screen is asking for, and the kind if you name it"],
+          [":note xxx / ...note: xxx", "Write a DailyNote with xxx (label from-clientrequest); NOTE: shows its link"],
+          [":doc xxx / ...doc: xxx", "Write a DailyNote and a Google Doc with the same content, linked both ways; DOC: shows the Doc's link"],
+          ["note xxx / doc xxx", "The same, without a prefix: only in the session terminal and the UI"],
       ]) + note("The client gives the request; you only confirm or explain it: . to draft what was noticed, ... to take the document shown.")),
       ("ui", "5. The ClientRequest UI", ul([
           "It opens with the session. If the tab was closed, use the UI line in the terminal (the link carries a one-time token).",

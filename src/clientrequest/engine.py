@@ -5,6 +5,7 @@ session terminal or the UI. In manual mode (the default) a request waits as PEND
 """
 from __future__ import annotations
 import json
+import re
 import signal
 import tempfile
 import time
@@ -21,8 +22,9 @@ NAMES = {"meet": "meeting", "notes": "DailyNotes", "doc": "document", "data": "n
 
 
 class Engine:
-    def __init__(self, cfg: dict, brain: Brain, store: Any, opener=None, alert=notify):
-        self.cfg, self.brain, self.store, self.opener, self.alert = cfg, brain, store, opener, alert
+    def __init__(self, cfg: dict, brain: Brain, store: Any, opener=None, alert=notify, emit=None):
+        self.cfg, self.brain, self.store, self.opener, self.alert, self.emit = cfg, brain, store, opener, alert, emit
+        self.notes_out: list[dict] = []  # notes and documents asked for, until they are written and linked
         self.rules = self._load()
         self.state = commands.start(self.rules)
         self.steady = {s: detect.Steady(cfg["stable_snapshots"], cfg["min_text_chars"]) for s in SCREEN_SOURCES}
@@ -108,6 +110,8 @@ class Engine:
             self.draft_now(**res["draft"])
         if "explain" in res:
             self.explain(res["explain"])
+        if "note" in res:
+            self.write_note(**res["note"])
         self.save_state()
         return res
 
@@ -134,6 +138,45 @@ class Engine:
             event("SKIPPED", "couldn't tell what kind of request this is: type . sql, . program or . react", alert=True, every=0)
         self.save_state()
         return r
+
+    def write_note(self, text: str, doc: bool = False) -> dict | None:
+        """:note / :doc: DailyNotes writes the note (label from-clientrequest); for :doc, DailyDocuments writes a Google Doc with the same
+        content and each links to the other. ClientRequest only asks, on the Daily suite's event bus; track() reports when it is done."""
+        text = (text or (self.state.pending or {}).get("words", "")).strip()
+        if not text:
+            event("SKIPPED", "nothing to write: say what the note should hold (:note the client wants...)", every=0)
+            return None
+        if not self.emit:
+            event("PROBLEM", "can't reach the Daily suite to write the note", alert=True, every=0)
+            return None
+        rid = f"cr-{datetime.now():%Y%m%d%H%M%S}-{len(self.notes_out)}"
+        title = text.splitlines()[0][:80]
+        self.emit([{"spec": "daily-event/1", "source": "clientrequest", "type": "clientrequest.note.requested", "id": rid,
+                    "time": datetime.now().astimezone().isoformat(timespec="seconds"), "user": "fred", "origin": "suite", "subject": f"clientrequest:{rid}",
+                    "data": {"title": title, "text": text[:20000], "doc": doc}}])
+        rec = {"id": rid, "title": title, "doc": doc, "at": time.monotonic(), "note": None, "doc_url": None}
+        self.notes_out.append(rec)
+        return rec
+
+    def track(self, items: list[dict]) -> None:
+        """Report the notes (and documents) asked for as they appear: NOTE: when the note is written, DOC: when the Google Doc is linked."""
+        for rec in list(self.notes_out):
+            n = next((i for i in items if i.get("link") == f"clientrequest:{rec['id']}" and not i.get("deleted_at")), None)
+            if n and not rec["note"]:
+                rec["note"] = n["id"]
+                event("NOTE", f"DailyNote written: {rec['title']}  https://ffjconsultingllc.com/docs2/dailynotes/#note-{n['id']}", every=0)
+            if n and rec["doc"]:
+                m = re.search(r"Document: .*?(https://\S+)", str(n.get("body", "")))
+                if m:
+                    event("DOC", f"Google Doc linked both ways: {rec['title']}  {m.group(1)}", every=0)
+                    self.notes_out.remove(rec)
+                    continue
+            if n and not rec["doc"]:
+                self.notes_out.remove(rec)
+                continue
+            if time.monotonic() - rec["at"] > 180:
+                event("PROBLEM", f"the {'document' if rec['doc'] and rec['note'] else 'note'} for {rec['title']!r} hasn't appeared after 3 minutes", alert=True, every=0)
+                self.notes_out.remove(rec)
 
     def explain(self, words: str) -> dict | None:
         """... or : from Fred. Alone: draft from the whole screen. Letters that start a line on screen: that part is the request.
@@ -192,7 +235,7 @@ class Engine:
                 self.reload()
                 event("RULE", "rules reloaded", every=0)
                 continue
-            c = commands.parse(str(msg.get("line", "")))
+            c = commands.parse(str(msg.get("line", "")), bare=msg.get("from") in ("terminal", "ui"))
             if c:
                 self.command(*c, source=str(msg.get("from", "terminal")))
 
@@ -230,7 +273,15 @@ def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in 
         store = R.SSMStore(cfg["aws_profile"], cfg["region"], cfg.get("rules_prefix", R.PREFIX))
     except Exception:  # noqa: BLE001
         store = R.MemoryStore()
-    eng = Engine(cfg, brain, store, opener=lambda p: open_in_editor(cfg.get("open_with", ""), p))
+    import boto3
+    bus = boto3.Session(profile_name=cfg["aws_profile"], region_name=cfg["region"]).client("events")
+
+    def emit(entries: list[dict]) -> None:
+        r = bus.put_events(Entries=[{"EventBusName": cfg.get("suite_bus", "daily-suite"), "Source": "clientrequest", "DetailType": e["type"],
+                                     "Detail": json.dumps(e)} for e in entries])
+        if r.get("FailedEntryCount"):
+            raise RuntimeError("the Daily suite's event bus refused the note")
+    eng = Engine(cfg, brain, store, opener=lambda p: open_in_editor(cfg.get("open_with", ""), p), emit=emit)
     notes = sources.LabeledNotes(sources.dailynotes_query(cfg["aws_profile"], cfg["region"], cfg.get("notes_table", "dailynotes")),
                                  cfg.get("notes_label", "clientrequest"))
     stop = {"now": False}
@@ -270,6 +321,8 @@ def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in 
                         eng.screen(src, text, shot.read_bytes(), first=first)
                 if "data" in eng.state.sources:
                     eng.notes(notes.changes())
+                if eng.notes_out:
+                    eng.track(notes.last_items or notes.query())
                 failures = 0
             except KeyboardInterrupt:
                 break

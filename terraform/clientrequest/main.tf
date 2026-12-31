@@ -78,6 +78,9 @@ resource "aws_iam_user_policy" "rules_and_notes" {
     Statement = [
       { Sid = "RulesReadWrite", Effect = "Allow", Action = ["ssm:GetParametersByPath", "ssm:GetParameter", "ssm:PutParameter", "ssm:DeleteParameter"],
       Resource = ["arn:aws:ssm:us-east-1:${data.aws_caller_identity.me.account_id}:parameter/clientrequest/rules", "arn:aws:ssm:us-east-1:${data.aws_caller_identity.me.account_id}:parameter/clientrequest/rules/*"] },
+      { Sid      = "AskTheDailySuite", Effect = "Allow", Action = ["events:PutEvents"],
+        Resource = "arn:aws:events:us-east-1:${data.aws_caller_identity.me.account_id}:event-bus/daily-suite",
+      Condition = { StringEquals = { "events:source" = ["clientrequest"] } } },
       { Sid = "ReadFredsNotesOnly", Effect = "Allow", Action = ["dynamodb:Query"], Resource = data.aws_dynamodb_table.notes.arn,
       Condition = { "ForAllValues:StringEquals" = { "dynamodb:LeadingKeys" = ["USER#fred"] } } },
     ]

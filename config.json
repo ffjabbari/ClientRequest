@@ -96,5 +96,6 @@
   "notes_label": "clientrequest",
   "notes_table": "dailynotes",
   "rules_prefix": "/clientrequest/rules/",
-  "ui_port": 8790
+  "ui_port": 8790,
+  "suite_bus": "daily-suite"
 }

@@ -98,7 +98,7 @@ def read_terminal() -> None:
         line = line.strip()
         if not line:
             continue
-        if commands.parse(line):
+        if commands.parse(line, bare=True):
             engine.send(line, "terminal")
         else:
             say("RULE", "commands start with . .. @ or @@ (type . help)")
@@ -199,7 +199,7 @@ def next_lines(cfg: dict, seconds: int) -> int:
                 with f.open() as fh:
                     fh.seek(pos[k])
                     new = fh.read().splitlines()
-                out += [x for x in new if x.strip() and (k == "feed" or x.startswith(("PROBLEM", "SKIPPED", "RULE", "PENDING")))]
+                out += [x for x in new if x.strip() and (k == "feed" or x.startswith(("PROBLEM", "SKIPPED", "RULE", "PENDING", "NOTE", "DOC")))]
                 pos[k] = size
         posf.write_text(json.dumps(pos))
         if out:
