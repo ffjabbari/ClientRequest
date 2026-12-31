@@ -229,3 +229,13 @@ def test_commands_on_the_clients_shared_screen_are_never_run(eng):
 def test_explaining_with_nothing_on_screen_says_so(eng):
     eng.command("...", "")
     assert any(s.startswith("SKIPPED: nothing on screen to explain") for s in eng.said)
+
+
+def test_talk_after_the_request_doesnt_replace_it(eng):
+    eng.candidate("meet", "screen", None, chat="write a sql to list all teachers by department")
+    eng.candidate("meet", "screen", None, chat="sounds good, I will get back to you on that tomorrow")
+    eng.candidate("notes", "notes", None, fresh="Client is in Houston, about 40 staff")
+    assert "teachers by department" in eng.state.pending["words"]
+    assert not (eng.brain.out / "SQL.sql").exists()  # manual: nothing is drafted until Fred's dot
+    eng.command(".", "")
+    assert "teachers by department" in (eng.brain.out / "requests.log").read_text() or (eng.brain.out / "SQL.sql").exists()

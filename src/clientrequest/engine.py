@@ -89,8 +89,8 @@ class Engine:
         if self.state.mode == "auto":
             return self._draft(source, text, image, fresh, chat, force=False)
         words = chat or fresh
-        if not detect.guess(words) and len(words.split()) < 4:
-            return None  # a time stamp, a title, one word: not worth announcing
+        if not detect.guess(words):
+            return None  # talk, not a request ("sounds good, I'll get back to you"): it never replaces the request waiting for a dot
         self.state.pending = {"source": source, "text": text, "image": image, "fresh": fresh, "chat": chat, "at": datetime.now().isoformat(timespec="seconds"),
                               "words": " ".join(words.split())[:300]}
         event("PENDING", f"{NAMES.get(source, source)}: {self.state.pending['words'][:160]}  (type . to draft it, or . sql / . program / . react)", every=0)
