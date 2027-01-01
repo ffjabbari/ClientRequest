@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 from clientrequest import captions as C, commands, detect, rules as R
+from clientrequest.transcript import Transcript
 from clientrequest.watch import STATE, Brain, event, handle, log, notify, open_in_editor
 
 COMMANDS_FILE = STATE / "commands.jsonl"   # lines the terminal and the UI send: {"line": ". sql", "from": "terminal"}
@@ -36,6 +37,7 @@ class Engine:
         self.question: dict | None = None       # the latest question seen, for :o
         self.listening: dict | None = None      # after :y or :m: Fred is answering; :o writes
         self.readers = {s: C.Reader() for s in LIVE_SOURCES}
+        self.transcript = Transcript(brain.out, tuple(cfg.get("transcript_sources", ["captions"]))) if cfg.get("transcript", True) else None
         self.look = None                        # () -> None: a fresh look at the live windows (set by run), used by :n :o :y :m
         self.cmd_pos = COMMANDS_FILE.stat().st_size if COMMANDS_FILE.exists() else 0
         self.reloaded = time.monotonic()
@@ -157,6 +159,8 @@ class Engine:
         if source not in self.state.sources:
             return
         for line, grows in self.readers[source].update(text):
+            if self.transcript:
+                self.transcript.add(source, line, grows)
             if grows and self.heard and self.heard[-1][0] == source:
                 self.heard[-1] = (source, line)
             else:
@@ -424,7 +428,7 @@ def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in 
                     if src == "meet":
                         missing_since = None if win else (missing_since or time.monotonic())
                         if not win and time.monotonic() - missing_since > 30:
-                            event("WAIT", "no meeting window: open Google Meet (or Zoom or Teams) in front", alert=bool(windows_seen["meet"]), every=600)
+                            event("WAIT", "no meeting window: open Google Meet (or Zoom, Teams or Webex) in front", alert=bool(windows_seen["meet"]), every=600)
                     if not win:
                         windows_seen[src] = None
                         continue

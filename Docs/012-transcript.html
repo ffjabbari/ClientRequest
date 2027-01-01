@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>012 · Transcript · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">012 · Transcript</span></nav>
+<div class="hero"><div class="label">Card 012 · Built and tested · Dec 30, 2026</div><h1>ClientRequest: the call's transcript (private)</h1>
+<p>A running transcript of the call in a text file you keep open in Kiro: the client talks on Webex (or Zoom, Teams, Meet, or across the desk), macOS Live Captions turns the sound into text on screen, and ClientRequest writes every line down with its time.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+<a href="#why">Why this way</a><a href="#flow">How it works</a><a href="#setup">One-time setup on the Mac</a><a href="#call">During a call</a><a href="#settings">Settings (config.json)</a><a href="#limits">Limits</a><a href="#tests">Tested</a></aside>
+<main class="main">
+<div class="section" id="why"><div class="sh"><h2>Why this way</h2></div>
+<div class="card"><ul><li>ClientRequest reads the screen; it does not listen. macOS Live Captions captions any sound the Mac plays (a Webex call through the speakers) and can also caption the microphone, so the spoken words appear in a small window that ClientRequest reads.</li><li>It costs nothing and stays on the Mac: no Google Workspace plan, no recording, no audio sent anywhere.</li><li>Not chosen: Google Meet's "Take notes for me" (a paid plan, and a summary after the call, not the words during it); routing the Mac's sound into a second Meet call with an audio driver such as BlackHole (works, but more parts that can fail in the middle of a call).</li></ul></div>
+</div>
+
+<div class="section" id="flow"><div class="sh"><h2>How it works</h2></div>
+<div class="diagram"><h4>From the client's voice to the transcript</h4><div class="mermaid">
+flowchart LR
+    CL[Client on Webex, Zoom, Teams&lt;br/&gt;or Meet, or in the room]:::m --> SP[Mac speakers&lt;br/&gt;or microphone]:::m
+    SP --> LC[macOS Live Captions&lt;br/&gt;on the Mac, free]:::n
+    LC --> CR[ClientRequest&lt;br/&gt;reads the captions window]:::n
+    CR --> TR[Output/TRANSCRIPT.txt&lt;br/&gt;open in Kiro during the call]:::a
+    CR --> KP[Output/Transcript/&lt;br/&gt;date_time.txt, kept]:::m
+    CR --> PE[PENDING: a spoken request&lt;br/&gt;. go drafts it]:::n
+    classDef n fill:#0c2340,color:#fff,stroke:#0073cf
+    classDef m fill:#e8eef7,color:#0c2340,stroke:#0c2340
+    classDef a fill:#fff7e6,color:#0c2340,stroke:#e8a020
+</div></div>
+<div class="card"><ul><li>Each caption line is written with its time. A line that grows word by word is updated in place, not repeated.</li><li>Output/TRANSCRIPT.txt is always this session's transcript (keep it open in Kiro; it refreshes as it changes). Each session is also kept as Output/Transcript/YYYY-MM-DD_HHMM.txt.</li><li>The lines already on the captions window when the session starts are the starting point and are not written.</li><li>A spoken request still becomes PENDING like any other (manual mode); type . go in the session terminal to draft it. Speech is never a command.</li><li>Webex counts as a meeting window (the Webex app, or a Chrome, Safari or Arc tab with Webex in its title), so its chat and shared screen are read too.</li></ul></div>
+</div>
+
+<div class="section" id="setup"><div class="sh"><h2>One-time setup on the Mac</h2></div>
+<div class="card flush"><table>
+<tr><th>Step</th><th>How</th></tr>
+<tr><td><b>1. Turn on Live Captions</b></td><td>System Settings, Accessibility, Live Captions: on. The first time, macOS downloads the speech model (a minute).</td></tr>
+<tr><td><b>2. Keep its window visible</b></td><td>The small Live Captions window must be on screen (not minimized); it can sit in a corner. Make it wide enough for two or three lines.</td></tr>
+<tr><td><b>3. Your own voice (optional)</b></td><td>Click the microphone button in the Live Captions window to also caption what the microphone hears (you, or a client across the desk).</td></tr>
+<tr><td><b>4. Screen Recording</b></td><td>Already allowed for ClientRequest (Dec 30, 2026). Nothing new.</td></tr>
+<tr><td><b>5. Check</b></td><td>Start a session, play any video with speech, and watch Output/TRANSCRIPT.txt fill in. The terminal shows "OK: reading Live Captions".</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="call"><div class="sh"><h2>During a call</h2></div>
+<div class="card"><ul><li>Start the session before the call: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code>.</li><li>Open Output/TRANSCRIPT.txt in Kiro next to the call.</li><li>When the client asks for something, a PENDING line appears; type . go (or . sql) in the terminal.</li><li>After the call the file stays in Output/Transcript/. It never leaves the Mac unless you copy it (for example with :doc).</li></ul></div>
+</div>
+
+<div class="section" id="settings"><div class="sh"><h2>Settings (config.json)</h2></div>
+<div class="card flush"><table>
+<tr><th>Setting</th><th>Does</th></tr>
+<tr><td><b>transcript: true</b></td><td>Write the transcript (false turns it off)</td></tr>
+<tr><td><b>transcript_sources: ["captions"]</b></td><td>What goes in it: Live Captions. Add "meet" to also keep the meeting window's caption (Meet CC) and chat lines</td></tr>
+</table></div>
+</div>
+
+<div class="section" id="limits"><div class="sh"><h2>Limits</h2></div>
+<div class="card"><ul><li>Words can be misheard ("sql" read as "sal"), and speakers are not named: Live Captions doesn't say who is talking.</li><li>If the Live Captions window is covered or minimized, nothing is read until it is back.</li><li>@ meet or @ notes (watch only some inputs) also pauses the transcript; @@ brings it back.</li><li>Tell the client you are transcribing the call, and follow their confidentiality rules.</li></ul></div>
+</div>
+
+<div class="section" id="tests"><div class="sh"><h2>Tested</h2></div>
+<div class="card"><ul><li>Unit tests: caption lines reach the transcript with times, a growing line replaces itself, the starting screen is not written, meeting-window lines stay out unless configured, the file is readable by Fred only, and a Webex window counts as a meeting.</li></ul></div>
+</div>
+
+</main></div>
+<script src="cards.js"></script>
+</body></html>

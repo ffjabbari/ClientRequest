@@ -222,7 +222,7 @@ card("007", "roadmap", "🗺", "Built and designed", "Roadmap", "ClientRequest: 
           ["Better reading", "Claude as the drafting model", "Account approval step", "Same tests pass with the new model"],
       ]))])
 
-card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations 001 and 002",
+card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations 001 to 003",
      "ClientRequest grows one iteration at a time; each one is an update to ClientRequest, a new tool that works with it, or a link to the Daily apps.",
      "iteration.001: DailyNotes and documents as inputs, a command language, rules configured in SSM, and the ClientRequest UI.",
      [("i001", "iteration.001: DailyNotes and DailyDocuments integration", ul([
@@ -241,6 +241,15 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
           ":n, :o, :y and :m first take a fresh look at the meeting and Live Captions windows, so what was just said is included.",
           "Speech is never a command. A request spoken in the room becomes PENDING like any other (manual mode).",
           "@ captions watches only Live Captions; @@ watches everything.",
+      ])),
+      ("i003", "iteration.003: the call's transcript, and Webex", ul([
+          "Every caption line ClientRequest reads is written, with its time, to Output/TRANSCRIPT.txt (this session, kept open in Kiro during "
+          "the call) and Output/Transcript/YYYY-MM-DD_HHMM.txt (each session, kept).",
+          "For a client on Webex (or any call app): macOS Live Captions captions the call's sound from the speakers, so no Meet call, paid plan "
+          "or audio driver is needed.",
+          "Webex is a meeting window too: the Webex app, or a browser tab with Webex in its title.",
+          "In the Meet chat, . go drafts (a lone dot in a chat bubble is too small for the screen reader to see); Meet's \"Your meeting's "
+          "ready\" box is no longer mixed into the request.",
       ])),
       ("commands", "Commands", table(["Type", "Does", "Example"], [
          [".", "Draft the current request now, with the active rules", "."],
@@ -311,41 +320,42 @@ card("010", "future-iterations", "🗺", "Built and designed", "Iteration 001 an
          "never happen in front of the client by accident.",
          "Only Fred types commands. The client just talks, types in the chat or shows a screen.",
      ])),
-      ("done", "Built: iteration.001 and iteration.002", table(["Item", "Status"], [
+      ("done", "Built: iterations 001 to 003", table(["Item", "Status"], [
           ["One program (clientrequest.py); session.py and start-watch.py call it", "Built and tested"],
           ["Inputs: meeting chat or screen, DailyNotes and Docs / Word windows, notes labeled ClientRequest", "Built and tested"],
           ["Commands . .. @ @@ and rules in SSM, manual by default", "Built and tested"],
           ["The ClientRequest UI: rules, mode, inputs, pending request, commands, drafts, activity", "Built and tested"],
           ["Explanations (... and :), notes and documents (:note, :doc), questions (:n :o :y :m)", "Built and tested"],
           ["iteration.002: captions read continuously (Meet), macOS Live Captions for a client in the room, a fresh look on :n :o :y :m", "Built and tested"],
+          ["iteration.003: the call's transcript (Output/TRANSCRIPT.txt) from Live Captions, Webex as a meeting window, . go in the chat", "Built and tested"],
       ]) + note("Next step: use iteration.001 in a few real or practice sessions and write down what gets in the way before building more.")),
       ("plan", "Future iterations", table(["Iteration", "What it adds", "Decision", "Risk", "Done means"], [
-          ["iteration.003 Replies",
+          ["iteration.004 Replies",
            "When a draft truly can't go ahead, a question in Output/REPLIES/REPLYnnn.md and a PENDING line pointing to it; Fred answers in the "
            "terminal with Reply nnn and his answer, and the draft goes ahead",
            "Only for a real blocker (is this a report or a screen?); table names and details stay assumptions in the draft",
            "Too many questions during a call", "Most drafts still need no reply; an answered reply produces the draft within seconds"],
-          ["iteration.003 Handoff",
+          ["iteration.004 Handoff",
            "A HANDOFF.md next to each draft: the request, assumptions, questions, Fred's replies and the client's corrections",
            "Written by ClientRequest with every draft and updated with every reply",
            "Out of date if the client corrects the draft later", "Kiro can build from the folder alone, without the call"],
-          ["iteration.004 Build in Kiro",
+          ["iteration.005 Build in Kiro",
            "Saying \"build Vnnn\" in Kiro turns the draft into a small project: SQL becomes a schema, sample data and the query run with real "
            "output; a program becomes a package with tests; React becomes an app that builds and runs",
            "A Kiro steering rule, not ClientRequest code: it stays in Kiro, with Fred at the keyboard",
            "A draft that guessed the schema wrong", "The project builds and its tests pass from a fresh clone"],
-          ["iteration.005 Test, demo, deploy and document",
+          ["iteration.006 Test, demo, deploy and document",
            "\"test Vnnn\", \"demo Vnnn\", \"deploy Vnnn\" and a one-page summary for the client, all in Kiro",
            "Deploy only when Fred says so, with Terraform and cost tags, taken down after the demo",
            "Something left running and billing", "A demo starts with one command and is down again after it"],
-          ["iteration.006 Drafts in DailyNotes",
+          ["iteration.007 Drafts in DailyNotes",
            "Each draft also becomes a DailyNotes note (label ClientRequest), so it is on the phone and searchable with the call's notes",
            "Through the Daily suite's event bus, like the other Daily apps", "Client material on another device",
            "The note appears within a minute, behind the website's sign-in"],
-          ["iteration.007 Client context",
+          ["iteration.008 Client context",
            "Drafts use the client's earlier meetings and documents (DailyDocuments, DailyNotes) so table and field names are the real ones",
            "Only material Fred has labeled for that client", "Mixing two clients' material", "A second draft for the same client uses names from the first"],
-          ["iteration.008 Calendar link",
+          ["iteration.009 Calendar link",
            "Each request is linked to the DailyCalendar event of the meeting, and the meeting's agenda and minutes list the drafts",
            "Matched by time: the event that is on when the request arrives", "Back-to-back meetings", "Minutes list every draft of that meeting"],
           ["Model upgrade",
@@ -467,7 +477,7 @@ card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to
       ("lines", "The lines", table(["Line", "Means"], [
           ["SQL: / PROGRAM: / REACT:", "A draft was written: time, the History file, the request (the latest is also in Output/)"],
           ["OK:", "Started, can see the meeting, AWS answers"],
-          ["WAIT:", "No meeting window: bring Meet, Zoom or Teams to the front"],
+          ["WAIT:", "No meeting window: bring Meet, Zoom, Teams or Webex to the front"],
           ["PENDING:", "A request was seen (manual mode): type . to draft it, or . sql / . program / . react"],
           ["RULE:", "A command ran, and what it did"],
           ["SKIPPED:", "New text was checked and did not look like a request (rephrase it with SQL, program or React)"],
@@ -499,6 +509,60 @@ card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to
           "Never use it in an interview or a test where AI help isn't allowed.",
       ]))], public=False)
 
+TRANSCRIPT = """flowchart LR
+    CL[Client on Webex, Zoom, Teams<br/>or Meet, or in the room]:::m --> SP[Mac speakers<br/>or microphone]:::m
+    SP --> LC[macOS Live Captions<br/>on the Mac, free]:::n
+    LC --> CR[ClientRequest<br/>reads the captions window]:::n
+    CR --> TR[Output/TRANSCRIPT.txt<br/>open in Kiro during the call]:::a
+    CR --> KP[Output/Transcript/<br/>date_time.txt, kept]:::m
+    CR --> PE[PENDING: a spoken request<br/>. go drafts it]:::n"""
+
+card("012", "transcript", "📝", "Built and tested", "Transcript", "ClientRequest: the call's transcript (private)",
+     "A running transcript of the call in a text file you keep open in Kiro: the client talks on Webex (or Zoom, Teams, Meet, or across the "
+     "desk), macOS Live Captions turns the sound into text on screen, and ClientRequest writes every line down with its time.",
+     "How the transcript works, the one-time setup on the Mac, what you see during a call, and its limits.",
+     [("why", "Why this way", ul([
+         "ClientRequest reads the screen; it does not listen. macOS Live Captions captions any sound the Mac plays (a Webex call through the "
+         "speakers) and can also caption the microphone, so the spoken words appear in a small window that ClientRequest reads.",
+         "It costs nothing and stays on the Mac: no Google Workspace plan, no recording, no audio sent anywhere.",
+         "Not chosen: Google Meet's \"Take notes for me\" (a paid plan, and a summary after the call, not the words during it); routing the Mac's "
+         "sound into a second Meet call with an audio driver such as BlackHole (works, but more parts that can fail in the middle of a call).",
+     ])), ("flow", "How it works", diagram("From the client's voice to the transcript", TRANSCRIPT) + ul([
+         "Each caption line is written with its time. A line that grows word by word is updated in place, not repeated.",
+         "Output/TRANSCRIPT.txt is always this session's transcript (keep it open in Kiro; it refreshes as it changes). Each session is also "
+         "kept as Output/Transcript/YYYY-MM-DD_HHMM.txt.",
+         "The lines already on the captions window when the session starts are the starting point and are not written.",
+         "A spoken request still becomes PENDING like any other (manual mode); type . go in the session terminal to draft it. Speech is "
+         "never a command.",
+         "Webex counts as a meeting window (the Webex app, or a Chrome, Safari or Arc tab with Webex in its title), so its chat and shared "
+         "screen are read too.",
+     ])), ("setup", "One-time setup on the Mac", table(["Step", "How"], [
+         ["1. Turn on Live Captions", "System Settings, Accessibility, Live Captions: on. The first time, macOS downloads the speech model (a minute)."],
+         ["2. Keep its window visible", "The small Live Captions window must be on screen (not minimized); it can sit in a corner. Make it wide "
+          "enough for two or three lines."],
+         ["3. Your own voice (optional)", "Click the microphone button in the Live Captions window to also caption what the microphone hears "
+          "(you, or a client across the desk)."],
+         ["4. Screen Recording", "Already allowed for ClientRequest (Dec 30, 2026). Nothing new."],
+         ["5. Check", "Start a session, play any video with speech, and watch Output/TRANSCRIPT.txt fill in. The terminal shows "
+          "\"OK: reading Live Captions\"."],
+     ])), ("call", "During a call", ul([
+         "!Start the session before the call: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code>.",
+         "Open Output/TRANSCRIPT.txt in Kiro next to the call.",
+         "When the client asks for something, a PENDING line appears; type . go (or . sql) in the terminal.",
+         "After the call the file stays in Output/Transcript/. It never leaves the Mac unless you copy it (for example with :doc).",
+     ])), ("settings", "Settings (config.json)", table(["Setting", "Does"], [
+         ["transcript: true", "Write the transcript (false turns it off)"],
+         ["transcript_sources: [\"captions\"]", "What goes in it: Live Captions. Add \"meet\" to also keep the meeting window's caption (Meet CC) and chat lines"],
+     ])), ("limits", "Limits", ul([
+         "Words can be misheard (\"sql\" read as \"sal\"), and speakers are not named: Live Captions doesn't say who is talking.",
+         "If the Live Captions window is covered or minimized, nothing is read until it is back.",
+         "@ meet or @ notes (watch only some inputs) also pauses the transcript; @@ brings it back.",
+         "Tell the client you are transcribing the call, and follow their confidentiality rules.",
+     ])), ("tests", "Tested", ul([
+         "Unit tests: caption lines reach the transcript with times, a growing line replaces itself, the starting screen is not written, "
+         "meeting-window lines stay out unless configured, the file is readable by Fred only, and a Webex window counts as a meeting.",
+     ]))], public=False)
+
 
 INDEX = """<!DOCTYPE html>
 <html lang="en">
@@ -520,7 +584,7 @@ INDEX = """<!DOCTYPE html>
   <div class="info-box">
     <h3>How to read these cards</h3>
     <p>Card 001 is the idea, 002 the architecture, 003 how a request is recognized, 004 the Output folder, 005 safety and cost, 006 the tests,
-    007 the roadmap, 009 iteration.001, 010 iteration 001 and future iterations.{extra} By Fred Jabbari, FFJ Consulting LLC.</p>
+    007 the roadmap, 009 the iterations built, 010 the future iterations.{extra} By Fred Jabbari, FFJ Consulting LLC.</p>
   </div>
   <div class="cards-grid">
 {tiles}  </div>
@@ -560,7 +624,7 @@ def main() -> int:
     old = DOCS / "001-design.html"
     if old.exists():
         old.unlink()  # replaced by cards 001 to 007
-    write(DOCS, CARDS, "", " Card 011 is Getting started, and card 008 how to run a session and what to check.")
+    write(DOCS, CARDS, "", " Card 011 is Getting started, card 008 how to run a session and what to check, and card 012 the call's transcript.")
     print(f"Docs/: {len(CARDS)} cards")
     return 0
 

@@ -26,6 +26,22 @@
     {
       "app": "Microsoft Teams",
       "title": "Meeting"
+    },
+    {
+      "app": "Webex",
+      "title": ""
+    },
+    {
+      "app": "Google Chrome",
+      "title": "Webex"
+    },
+    {
+      "app": "Safari",
+      "title": "Webex"
+    },
+    {
+      "app": "Arc",
+      "title": "Webex"
     }
   ],
   "output_dir": "Output",
@@ -57,6 +73,22 @@
       {
         "app": "Microsoft Teams",
         "title": "Meeting"
+      },
+      {
+        "app": "Webex",
+        "title": ""
+      },
+      {
+        "app": "Google Chrome",
+        "title": "Webex"
+      },
+      {
+        "app": "Safari",
+        "title": "Webex"
+      },
+      {
+        "app": "Arc",
+        "title": "Webex"
       }
     ],
     "notes": [
@@ -111,5 +143,10 @@
   "notes_table": "dailynotes",
   "rules_prefix": "/clientrequest/rules/",
   "ui_port": 8790,
-  "suite_bus": "daily-suite"
+  "suite_bus": "daily-suite",
+  "transcript": true,
+  "transcript_sources": [
+    "captions"
+  ],
+  "_transcript": "write Output/TRANSCRIPT.txt (and Output/Transcript/<date>_<time>.txt) from the captions; add \"meet\" to also keep the meeting window's caption and chat lines"
 }
