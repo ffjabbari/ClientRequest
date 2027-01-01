@@ -120,7 +120,7 @@ def run(prefix: str, arg: str, st: State, rules: dict, store) -> dict:
     if prefix in ("@", "@@"):
         if prefix == "@@" or not arg:
             st.sources = list(ALL_SOURCES)
-            return {"say": "watching every input: meeting chat and captions, DailyNotes, documents, notes labeled ClientRequest, and Live Captions"}
+            return {"say": "watching every input: meeting chat and captions, DailyNotes, documents, notes labeled ClientRequest, and the Mac's sound"}
         wanted = [SOURCES[w] for w in re.findall(r"[a-z]+", arg.lower()) if w in SOURCES]
         if not wanted:
             return {"say": f"unknown input {arg!r}: use meet, notes, doc, data or captions"}

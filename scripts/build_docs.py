@@ -222,7 +222,7 @@ card("007", "roadmap", "🗺", "Built and designed", "Roadmap", "ClientRequest: 
           ["Better reading", "Claude as the drafting model", "Account approval step", "Same tests pass with the new model"],
       ]))])
 
-card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations 001 to 003",
+card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations 001 to 004",
      "ClientRequest grows one iteration at a time; each one is an update to ClientRequest, a new tool that works with it, or a link to the Daily apps.",
      "iteration.001: DailyNotes and documents as inputs, a command language, rules configured in SSM, and the ClientRequest UI.",
      [("i001", "iteration.001: DailyNotes and DailyDocuments integration", ul([
@@ -241,6 +241,13 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
           ":n, :o, :y and :m first take a fresh look at the meeting and Live Captions windows, so what was just said is included.",
           "Speech is never a command. A request spoken in the room becomes PENDING like any other (manual mode).",
           "@ captions watches only Live Captions; @@ watches everything.",
+      ])),
+      ("i004", "iteration.004: ClientRequest listens", ul([
+          "The ClientRequest Listen app turns what the Mac plays (the client's voice in any call app) into text on the Mac, with Apple's speech "
+          "recognition; the microphone is optional. Card 012.",
+          "Each sentence is a HEARD line, a timed line in Output/TRANSCRIPT.txt, and, if it asks for something, a PENDING request; a spoken "
+          "follow-up joins the request.",
+          "Replaces reading macOS Live Captions, whose text macOS hides from screen capture.",
       ])),
       ("i003", "iteration.003: the call's transcript, and Webex", ul([
           "Every caption line ClientRequest reads is written, with its time, to Output/TRANSCRIPT.txt (this session, kept open in Kiro during "
@@ -320,42 +327,43 @@ card("010", "future-iterations", "🗺", "Built and designed", "Iteration 001 an
          "never happen in front of the client by accident.",
          "Only Fred types commands. The client just talks, types in the chat or shows a screen.",
      ])),
-      ("done", "Built: iterations 001 to 003", table(["Item", "Status"], [
+      ("done", "Built: iterations 001 to 004", table(["Item", "Status"], [
           ["One program (clientrequest.py); session.py and start-watch.py call it", "Built and tested"],
           ["Inputs: meeting chat or screen, DailyNotes and Docs / Word windows, notes labeled ClientRequest", "Built and tested"],
           ["Commands . .. @ @@ and rules in SSM, manual by default", "Built and tested"],
           ["The ClientRequest UI: rules, mode, inputs, pending request, commands, drafts, activity", "Built and tested"],
           ["Explanations (... and :), notes and documents (:note, :doc), questions (:n :o :y :m)", "Built and tested"],
           ["iteration.002: captions read continuously (Meet), macOS Live Captions for a client in the room, a fresh look on :n :o :y :m", "Built and tested"],
-          ["iteration.003: the call's transcript (Output/TRANSCRIPT.txt) from Live Captions, Webex as a meeting window, . go in the chat", "Built and tested"],
+          ["iteration.003: the call's transcript (Output/TRANSCRIPT.txt), Webex as a meeting window, . go in the chat", "Built and tested"],
+          ["iteration.004: ClientRequest listens: the Mac's sound to text on the Mac, HEARD lines, spoken requests", "Built and tested"],
       ]) + note("Next step: use iteration.001 in a few real or practice sessions and write down what gets in the way before building more.")),
       ("plan", "Future iterations", table(["Iteration", "What it adds", "Decision", "Risk", "Done means"], [
-          ["iteration.004 Replies",
+          ["iteration.005 Replies",
            "When a draft truly can't go ahead, a question in Output/REPLIES/REPLYnnn.md and a PENDING line pointing to it; Fred answers in the "
            "terminal with Reply nnn and his answer, and the draft goes ahead",
            "Only for a real blocker (is this a report or a screen?); table names and details stay assumptions in the draft",
            "Too many questions during a call", "Most drafts still need no reply; an answered reply produces the draft within seconds"],
-          ["iteration.004 Handoff",
+          ["iteration.005 Handoff",
            "A HANDOFF.md next to each draft: the request, assumptions, questions, Fred's replies and the client's corrections",
            "Written by ClientRequest with every draft and updated with every reply",
            "Out of date if the client corrects the draft later", "Kiro can build from the folder alone, without the call"],
-          ["iteration.005 Build in Kiro",
+          ["iteration.006 Build in Kiro",
            "Saying \"build Vnnn\" in Kiro turns the draft into a small project: SQL becomes a schema, sample data and the query run with real "
            "output; a program becomes a package with tests; React becomes an app that builds and runs",
            "A Kiro steering rule, not ClientRequest code: it stays in Kiro, with Fred at the keyboard",
            "A draft that guessed the schema wrong", "The project builds and its tests pass from a fresh clone"],
-          ["iteration.006 Test, demo, deploy and document",
+          ["iteration.007 Test, demo, deploy and document",
            "\"test Vnnn\", \"demo Vnnn\", \"deploy Vnnn\" and a one-page summary for the client, all in Kiro",
            "Deploy only when Fred says so, with Terraform and cost tags, taken down after the demo",
            "Something left running and billing", "A demo starts with one command and is down again after it"],
-          ["iteration.007 Drafts in DailyNotes",
+          ["iteration.008 Drafts in DailyNotes",
            "Each draft also becomes a DailyNotes note (label ClientRequest), so it is on the phone and searchable with the call's notes",
            "Through the Daily suite's event bus, like the other Daily apps", "Client material on another device",
            "The note appears within a minute, behind the website's sign-in"],
-          ["iteration.008 Client context",
+          ["iteration.009 Client context",
            "Drafts use the client's earlier meetings and documents (DailyDocuments, DailyNotes) so table and field names are the real ones",
            "Only material Fred has labeled for that client", "Mixing two clients' material", "A second draft for the same client uses names from the first"],
-          ["iteration.009 Calendar link",
+          ["iteration.010 Calendar link",
            "Each request is linked to the DailyCalendar event of the meeting, and the meeting's agenda and minutes list the drafts",
            "Matched by time: the event that is on when the request arrives", "Back-to-back meetings", "Minutes list every draft of that meeting"],
           ["Model upgrade",
@@ -510,57 +518,64 @@ card("008", "startup", "▶", "Startup", "Run a session", "ClientRequest: how to
       ]))], public=False)
 
 TRANSCRIPT = """flowchart LR
-    CL[Client on Webex, Zoom, Teams<br/>or Meet, or in the room]:::m --> SP[Mac speakers<br/>or microphone]:::m
-    SP --> LC[macOS Live Captions<br/>on the Mac, free]:::n
-    LC --> CR[ClientRequest<br/>reads the captions window]:::n
+    CL[Client on Webex, Zoom,<br/>Teams or Meet]:::m --> SP[The Mac's sound]:::m
+    ME[Fred, or a client in the room<br/>optional]:::m -.-> MIC[Microphone]:::m
+    SP --> LI[ClientRequest Listen<br/>speech to text on the Mac]:::n
+    MIC -.-> LI
+    LI --> CR[ClientRequest watcher]:::n
     CR --> TR[Output/TRANSCRIPT.txt<br/>open in Kiro during the call]:::a
     CR --> KP[Output/Transcript/<br/>date_time.txt, kept]:::m
-    CR --> PE[PENDING: a spoken request<br/>. go drafts it]:::n"""
+    CR --> HE[HEARD: lines<br/>in the session terminal]:::n
+    CR --> PE[PENDING: a spoken request<br/>. drafts it]:::n"""
 
 card("012", "transcript", "📝", "Built and tested", "Transcript", "ClientRequest: the call's transcript (private)",
-     "A running transcript of the call in a text file you keep open in Kiro: the client talks on Webex (or Zoom, Teams, Meet, or across the "
-     "desk), macOS Live Captions turns the sound into text on screen, and ClientRequest writes every line down with its time.",
-     "How the transcript works, the one-time setup on the Mac, what you see during a call, and its limits.",
+     "A running transcript of the call: ClientRequest listens to what the Mac plays (the client's voice in Webex, Zoom, Teams or Meet), "
+     "turns it into text on the Mac, writes each sentence with its time, and treats a spoken request like a typed one.",
+     "How the transcript works, the one-time setup, what you see during a call, the settings, and what was learned about Live Captions.",
      [("why", "Why this way", ul([
-         "ClientRequest reads the screen; it does not listen. macOS Live Captions captions any sound the Mac plays (a Webex call through the "
-         "speakers) and can also caption the microphone, so the spoken words appear in a small window that ClientRequest reads.",
-         "It costs nothing and stays on the Mac: no Google Workspace plan, no recording, no audio sent anywhere.",
-         "Not chosen: Google Meet's \"Take notes for me\" (a paid plan, and a summary after the call, not the words during it); routing the Mac's "
-         "sound into a second Meet call with an audio driver such as BlackHole (works, but more parts that can fail in the middle of a call).",
+         "The client's voice comes out of the Mac. A small helper app, ClientRequest Listen, captures that sound and turns it into text with "
+         "Apple's speech recognition on the Mac: free, and no audio leaves the Mac or is kept.",
+         "It works with any call app (Webex, Zoom, Teams, Meet), with no captions to turn on and no second meeting.",
+         "Not chosen: reading macOS Live Captions from the screen (macOS hides that window's text from screen capture: every capture is a "
+         "grey box; found in testing on Jan 1, 2027); Google Meet's \"Take notes for me\" (a paid plan, and a summary after the call); routing "
+         "the sound into a second Meet call with an audio driver (more parts); Amazon Transcribe (works, about $1.44 an hour; kept as a fallback).",
      ])), ("flow", "How it works", diagram("From the client's voice to the transcript", TRANSCRIPT) + ul([
-         "Each caption line is written with its time. A line that grows word by word is updated in place, not repeated.",
-         "Output/TRANSCRIPT.txt is always this session's transcript (keep it open in Kiro; it refreshes as it changes). Each session is also "
-         "kept as Output/Transcript/YYYY-MM-DD_HHMM.txt.",
-         "The lines already on the captions window when the session starts are the starting point and are not written.",
-         "A spoken request still becomes PENDING like any other (manual mode); type . go in the session terminal to draft it. Speech is "
-         "never a command.",
-         "Webex counts as a meeting window (the Webex app, or a Chrome, Safari or Arc tab with Webex in its title), so its chat and shared "
-         "screen are read too.",
-     ])), ("setup", "One-time setup on the Mac", table(["Step", "How"], [
-         ["1. Turn on Live Captions", "System Settings, Accessibility, Live Captions: on. The first time, macOS downloads the speech model (a minute)."],
-         ["2. Keep its window visible", "The small Live Captions window must be on screen (not minimized); it can sit in a corner. Make it wide "
-          "enough for two or three lines."],
-         ["3. Your own voice (optional)", "Click the microphone button in the Live Captions window to also caption what the microphone hears "
-          "(you, or a client across the desk)."],
-         ["4. Screen Recording", "Already allowed for ClientRequest (Dec 30, 2026). Nothing new."],
-         ["5. Check", "Start a session, play any video with speech, and watch Output/TRANSCRIPT.txt fill in. The terminal shows "
-          "\"OK: reading Live Captions\"."],
+         "The listener starts with the watcher and stops with it. A new line starts at a pause in speech (1.2 seconds), so each line is "
+         "about a sentence; a line grows while someone talks and is replaced in place, not repeated.",
+         "Each finished line is printed in the session terminal as HEARD: and written to Output/TRANSCRIPT.txt with its time "
+         "([heard] is the Mac's sound, [mic] the microphone). Each session is also kept as Output/Transcript/YYYY-MM-DD_HHMM.txt.",
+         "A spoken request becomes PENDING like a typed one (manual mode). A follow-up within 90 seconds (\"also show how many courses...\") "
+         "is added to it, so . drafts the whole request. Speech is never a command.",
+         "Tested live: the Mac spoke \"Can you write a SQL query that lists the students who are older than 30, sorted by their last name? "
+         "Also show how many courses each one takes.\"; both sentences became one PENDING request, and . drafted V029 SQL.sql covering both.",
+     ])), ("setup", "One-time setup on the Mac (done Jan 1, 2027)", table(["Step", "How"], [
+         ["1. Build the listener", "python3 scripts/build-listen.py (the app .clientrequest/ClientRequest Listen.app). Rebuild only with "
+          "--force: macOS then asks for its permissions again."],
+         ["2. Speech Recognition", "macOS asks the first time: Allow."],
+         ["3. Screen & System Audio Recording", "System Settings, Privacy & Security: ClientRequest Listen on (the Mac's sound comes through "
+          "this permission). It takes effect the next time the listener starts; the watcher retries within a minute."],
+         ["4. Microphone (optional)", "\"mic\": true under \"listen\" in config.json; macOS asks for the microphone the first time."],
+         ["5. Check", "Start a session: the terminal shows \"OK: listening to the Mac's sound\". Play a video with speech: HEARD lines appear."],
      ])), ("call", "During a call", ul([
          "!Start the session before the call: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code>.",
-         "Open Output/TRANSCRIPT.txt in Kiro next to the call.",
-         "When the client asks for something, a PENDING line appears; type . go (or . sql) in the terminal.",
+         "Open Output/TRANSCRIPT.txt in Kiro next to the call, or watch the HEARD lines in the terminal.",
+         "When the client asks for something, a PENDING line appears; type . (or . sql) in the terminal.",
          "After the call the file stays in Output/Transcript/. It never leaves the Mac unless you copy it (for example with :doc).",
      ])), ("settings", "Settings (config.json)", table(["Setting", "Does"], [
-         ["transcript: true", "Write the transcript (false turns it off)"],
-         ["transcript_sources: [\"captions\"]", "What goes in it: Live Captions. Add \"meet\" to also keep the meeting window's caption (Meet CC) and chat lines"],
+         ["listen.on", "Listen to the Mac's sound (true)"],
+         ["listen.mic", "Also the microphone: you, or a client in the room (false)"],
+         ["listen.locale", "The language spoken (en-US)"],
+         ["listen.pause_seconds", "A pause this long starts a new line (1.2)"],
+         ["transcript, transcript_sources", "Write the transcript (true); what goes in it: [\"speech\", \"mic\"]; add \"meet\" for the meeting window's lines"],
      ])), ("limits", "Limits", ul([
-         "Words can be misheard (\"sql\" read as \"sal\"), and speakers are not named: Live Captions doesn't say who is talking.",
-         "If the Live Captions window is covered or minimized, nothing is read until it is back.",
-         "@ meet or @ notes (watch only some inputs) also pauses the transcript; @@ brings it back.",
+         "Words can be misheard, and speakers are not named: the Mac's sound is all the other people in the call.",
+         "Anything the Mac plays is heard (a video in another tab too); pause other sound during a call.",
+         "@ meet or @ notes (watch only some inputs) pauses listening; @@ brings it back.",
          "Tell the client you are transcribing the call, and follow their confidentiality rules.",
      ])), ("tests", "Tested", ul([
-         "Unit tests: caption lines reach the transcript with times, a growing line replaces itself, the starting screen is not written, "
-         "meeting-window lines stay out unless configured, the file is readable by Fred only, and a Webex window counts as a meeting.",
+         "Unit tests: growing lines, pauses, final wording, the Mac's sound and the microphone kept apart, restarts, the transcript, HEARD and "
+         "PENDING lines, follow-ups joining the request, and speech never run as a command.",
+         "Live: a spoken two-sentence request became one PENDING request and a SQL draft.",
      ]))], public=False)
 
 

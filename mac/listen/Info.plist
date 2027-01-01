@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"\>
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>com.ffj.clientrequest.listen</string>
+  <key>CFBundleName</key>
+  <string>ClientRequest Listen</string>
+  <key>CFBundleDisplayName</key>
+  <string>ClientRequest Listen</string>
+  <key>CFBundleExecutable</key>
+  <string>cr-listen</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.0</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>13.0</string>
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>ClientRequest turns the client's voice in a call into a transcript on this Mac, so it can draft what the client asks for.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>ClientRequest can also transcribe your own voice for the call's transcript.</string>
+</dict>
+</plist>

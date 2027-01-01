@@ -25,6 +25,7 @@ def main(argv: list[str]) -> int:
     py = str(venv / "bin" / "python")
     run([py, "-m", "pip", "install", "-q", "-e", ".[dev]"])
     run([py, "-c", "import sys; sys.path.insert(0, 'src'); from clientrequest import service; print('launcher:', service.build_launcher())"])
+    run([sys.executable, str(ROOT / "scripts" / "build-listen.py")])  # the listener app (built once; keeps its macOS permissions)
     if "--test" in argv:
         run([py, "-m", "pytest"])
     print("Ready. Next: .venv/bin/python scripts/start-watch.py --check")

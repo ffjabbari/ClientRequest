@@ -123,29 +123,7 @@
         "title": ""
       }
     ],
-    "captions": [
-      {
-        "app": "*",
-        "title": "Live Captions",
-        "not_apps": [
-          "System Settings",
-          "Google Chrome",
-          "Safari",
-          "Arc",
-          "Kiro",
-          "Visual Studio Code",
-          "Finder"
-        ]
-      },
-      {
-        "app": "Live Captions",
-        "title": ""
-      },
-      {
-        "app": "LiveCaptions",
-        "title": ""
-      }
-    ]
+    "captions": []
   },
   "_sources": "windows watched for each input (meet, notes, doc); the data input is DailyNotes notes labeled notes_label",
   "notes_label": "clientrequest",
@@ -155,7 +133,18 @@
   "suite_bus": "daily-suite",
   "transcript": true,
   "transcript_sources": [
-    "captions"
+    "speech",
+    "mic"
   ],
-  "_transcript": "write Output/TRANSCRIPT.txt (and Output/Transcript/<date>_<time>.txt) from the captions; add \"meet\" to also keep the meeting window's caption and chat lines"
+  "_transcript": "write Output/TRANSCRIPT.txt (and Output/Transcript/<date>_<time>.txt) from what the listener hears; add \"meet\" to also keep the meeting window's caption and chat lines",
+  "listen": {
+    "on": true,
+    "mic": false,
+    "locale": "en-US",
+    "pause_seconds": 1.2,
+    "seg_seconds": 45,
+    "quiet_seconds": 3
+  },
+  "_listen": "the ClientRequest Listen app (scripts/build-listen.py): the Mac's sound to text on this Mac; mic: true also transcribes the microphone (you, or a client in the room); @ captions or @@ includes it",
+  "_captions": "macOS Live Captions can't be read: macOS hides its text from screen capture. Speech comes from the listener instead."
 }

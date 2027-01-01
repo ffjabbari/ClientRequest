@@ -7,28 +7,34 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-LABELS = {"captions": "Live Captions", "meet": "meeting"}
+LABELS = {"speech": "heard", "mic": "mic", "captions": "Live Captions", "meet": "meeting"}
 
 
 class Transcript:
-    def __init__(self, out: Path, sources: tuple[str, ...] = ("captions",), clock=datetime.now):
+    def __init__(self, out: Path, sources: tuple[str, ...] = ("speech", "mic", "captions"), clock=datetime.now):
         self.out, self.sources, self.clock = Path(out), tuple(sources), clock
         self.started = clock()
         self.lines: list[list[str]] = []  # [time, source, text]
+        self.keys: dict[str, int] = {}     # a line's key (the listener's "mac:3") -> its index, so a growing line replaces itself
         self.path = self.out / "Transcript" / f"{self.started:%Y-%m-%d_%H%M}.txt"
         self.latest = self.out / "TRANSCRIPT.txt"
 
-    def add(self, source: str, line: str, grows: bool = False) -> None:
+    def add(self, source: str, line: str, grows: bool = False, key: str | None = None) -> None:
         if source not in self.sources or not line.strip():
             return
-        if grows and self.lines and self.lines[-1][1] == source:
+        if key is not None and key in self.keys:
+            self.lines[self.keys[key]][2] = line.strip()
+        elif key is not None:
+            self.keys[key] = len(self.lines)
+            self.lines.append([f"{self.clock():%H:%M:%S}", source, line.strip()])
+        elif grows and self.lines and self.lines[-1][1] == source:
             self.lines[-1][2] = line.strip()
         else:
             self.lines.append([f"{self.clock():%H:%M:%S}", source, line.strip()])
         self.write()
 
     def text(self) -> str:
-        head = f"Transcript, session started {self.started:%Y-%m-%d %H:%M} (read from the screen; words can be misheard, speakers are not named)\n\n"
+        head = f"Transcript, session started {self.started:%Y-%m-%d %H:%M} (words can be misheard; speakers are not named: [heard] is the Mac's sound, [mic] the microphone)\n\n"
         return head + "".join(f"{t}  [{LABELS.get(s, s)}]  {x}\n" for t, s, x in self.lines)
 
     def write(self) -> None:

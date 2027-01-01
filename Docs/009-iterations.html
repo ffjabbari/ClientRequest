@@ -5,10 +5,10 @@
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 </head><body>
 <nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">009 · Iterations</span></nav>
-<div class="hero"><div class="label">Card 009 · Built and tested · Dec 31, 2026</div><h1>ClientRequest: iterations 001 to 003</h1>
+<div class="hero"><div class="label">Card 009 · Built and tested · Dec 31, 2026</div><h1>ClientRequest: iterations 001 to 004</h1>
 <p>ClientRequest grows one iteration at a time; each one is an update to ClientRequest, a new tool that works with it, or a link to the Daily apps.</p></div>
 <div class="layout"><aside class="toc"><h4>On this page</h4>
-<a href="#i001">iteration.001: DailyNotes and DailyDocuments integration</a><a href="#i002">iteration.002: captions, in a call or across the desk</a><a href="#i003">iteration.003: the call's transcript, and Webex</a><a href="#commands">Commands</a><a href="#rules">Rules (configured, not coded)</a><a href="#ui">The ClientRequest UI</a><a href="#tests">Tested</a><a href="#next">Next iterations</a></aside>
+<a href="#i001">iteration.001: DailyNotes and DailyDocuments integration</a><a href="#i002">iteration.002: captions, in a call or across the desk</a><a href="#i004">iteration.004: ClientRequest listens</a><a href="#i003">iteration.003: the call's transcript, and Webex</a><a href="#commands">Commands</a><a href="#rules">Rules (configured, not coded)</a><a href="#ui">The ClientRequest UI</a><a href="#tests">Tested</a><a href="#next">Next iterations</a></aside>
 <main class="main">
 <div class="section" id="i001"><div class="sh"><h2>iteration.001: DailyNotes and DailyDocuments integration</h2></div>
 <div class="card"><ul><li>One program: clientrequest.py runs a session (session.py and start-watch.py call it).</li><li>More inputs: the meeting chat or shared screen, a DailyNotes page and a Google Docs or Word window on screen (read as you type), and DailyNotes notes labeled ClientRequest (read from DailyNotes itself, exact text). Only newly added lines count.</li><li>Manual by default: a request seen on any input waits as PENDING until Fred types a dot; auto drafts at once. Changed by configuration.</li><li>A command language, typed anywhere ClientRequest reads, and rules in SSM that the commands run.</li><li>The ClientRequest UI on the Mac shows and programs all of it.</li></ul></div>
@@ -16,6 +16,10 @@
 
 <div class="section" id="i002"><div class="sh"><h2>iteration.002: captions, in a call or across the desk</h2></div>
 <div class="card"><ul><li>ClientRequest reads the screen; it does not hear. Captions put speech on screen: Google Meet's captions (CC) in a call, and macOS Live Captions (Accessibility) for a client sitting across the desk; Live Captions captions what the Mac's microphone hears.</li><li>Captions are read on every snapshot, without waiting for the screen to hold still, and kept in order as the conversation. A caption line that grows word by word replaces itself instead of repeating.</li><li>:n, :o, :y and :m first take a fresh look at the meeting and Live Captions windows, so what was just said is included.</li><li>Speech is never a command. A request spoken in the room becomes PENDING like any other (manual mode).</li><li>@ captions watches only Live Captions; @@ watches everything.</li></ul></div>
+</div>
+
+<div class="section" id="i004"><div class="sh"><h2>iteration.004: ClientRequest listens</h2></div>
+<div class="card"><ul><li>The ClientRequest Listen app turns what the Mac plays (the client's voice in any call app) into text on the Mac, with Apple's speech recognition; the microphone is optional. Card 012.</li><li>Each sentence is a HEARD line, a timed line in Output/TRANSCRIPT.txt, and, if it asks for something, a PENDING request; a spoken follow-up joins the request.</li><li>Replaces reading macOS Live Captions, whose text macOS hides from screen capture.</li></ul></div>
 </div>
 
 <div class="section" id="i003"><div class="sh"><h2>iteration.003: the call's transcript, and Webex</h2></div>

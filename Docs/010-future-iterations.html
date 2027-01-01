@@ -8,7 +8,7 @@
 <div class="hero"><div class="label">Card 010 · Built and designed · Dec 31, 2026</div><h1>ClientRequest: iteration 001 and future iterations</h1>
 <p>Level one is a fast first draft during the call, with no interruptions. Level two, in Kiro after the call, turns a draft the client agreed with into a built, tested and, when Fred says so, deployed project. These are the iterations that get there.</p></div>
 <div class="layout"><aside class="toc"><h4>On this page</h4>
-<a href="#levels">Two levels</a><a href="#done">Built: iterations 001 to 003</a><a href="#plan">Future iterations</a><a href="#how">How iterations are run</a></aside>
+<a href="#levels">Two levels</a><a href="#done">Built: iterations 001 to 004</a><a href="#plan">Future iterations</a><a href="#how">How iterations are run</a></aside>
 <main class="main">
 <div class="section" id="levels"><div class="sh"><h2>Two levels</h2></div>
 <div class="diagram"><h4>Level one in the call, level two in Kiro</h4><div class="mermaid">
@@ -32,7 +32,7 @@ flowchart TB
 <div class="card"><ul><li>Level one (ClientRequest) runs while the client talks. It never waits on Fred: it drafts, states its assumptions, and lists the questions.</li><li>Level two (Kiro) runs when Fred is at the keyboard: build, test, demo, deploy and document take minutes and involve choices, so they never happen in front of the client by accident.</li><li>Only Fred types commands. The client just talks, types in the chat or shows a screen.</li></ul></div>
 </div>
 
-<div class="section" id="done"><div class="sh"><h2>Built: iterations 001 to 003</h2></div>
+<div class="section" id="done"><div class="sh"><h2>Built: iterations 001 to 004</h2></div>
 <div class="card flush"><table>
 <tr><th>Item</th><th>Status</th></tr>
 <tr><td><b>One program (clientrequest.py); session.py and start-watch.py call it</b></td><td>Built and tested</td></tr>
@@ -41,7 +41,8 @@ flowchart TB
 <tr><td><b>The ClientRequest UI: rules, mode, inputs, pending request, commands, drafts, activity</b></td><td>Built and tested</td></tr>
 <tr><td><b>Explanations (... and :), notes and documents (:note, :doc), questions (:n :o :y :m)</b></td><td>Built and tested</td></tr>
 <tr><td><b>iteration.002: captions read continuously (Meet), macOS Live Captions for a client in the room, a fresh look on :n :o :y :m</b></td><td>Built and tested</td></tr>
-<tr><td><b>iteration.003: the call's transcript (Output/TRANSCRIPT.txt) from Live Captions, Webex as a meeting window, . go in the chat</b></td><td>Built and tested</td></tr>
+<tr><td><b>iteration.003: the call's transcript (Output/TRANSCRIPT.txt), Webex as a meeting window, . go in the chat</b></td><td>Built and tested</td></tr>
+<tr><td><b>iteration.004: ClientRequest listens: the Mac's sound to text on the Mac, HEARD lines, spoken requests</b></td><td>Built and tested</td></tr>
 </table></div>
 <div class="note">Next step: use iteration.001 in a few real or practice sessions and write down what gets in the way before building more.</div>
 </div>
@@ -49,13 +50,13 @@ flowchart TB
 <div class="section" id="plan"><div class="sh"><h2>Future iterations</h2></div>
 <div class="card flush"><table>
 <tr><th>Iteration</th><th>What it adds</th><th>Decision</th><th>Risk</th><th>Done means</th></tr>
-<tr><td><b>iteration.004 Replies</b></td><td>When a draft truly can't go ahead, a question in Output/REPLIES/REPLYnnn.md and a PENDING line pointing to it; Fred answers in the terminal with Reply nnn and his answer, and the draft goes ahead</td><td>Only for a real blocker (is this a report or a screen?); table names and details stay assumptions in the draft</td><td>Too many questions during a call</td><td>Most drafts still need no reply; an answered reply produces the draft within seconds</td></tr>
-<tr><td><b>iteration.004 Handoff</b></td><td>A HANDOFF.md next to each draft: the request, assumptions, questions, Fred's replies and the client's corrections</td><td>Written by ClientRequest with every draft and updated with every reply</td><td>Out of date if the client corrects the draft later</td><td>Kiro can build from the folder alone, without the call</td></tr>
-<tr><td><b>iteration.005 Build in Kiro</b></td><td>Saying "build Vnnn" in Kiro turns the draft into a small project: SQL becomes a schema, sample data and the query run with real output; a program becomes a package with tests; React becomes an app that builds and runs</td><td>A Kiro steering rule, not ClientRequest code: it stays in Kiro, with Fred at the keyboard</td><td>A draft that guessed the schema wrong</td><td>The project builds and its tests pass from a fresh clone</td></tr>
-<tr><td><b>iteration.006 Test, demo, deploy and document</b></td><td>"test Vnnn", "demo Vnnn", "deploy Vnnn" and a one-page summary for the client, all in Kiro</td><td>Deploy only when Fred says so, with Terraform and cost tags, taken down after the demo</td><td>Something left running and billing</td><td>A demo starts with one command and is down again after it</td></tr>
-<tr><td><b>iteration.007 Drafts in DailyNotes</b></td><td>Each draft also becomes a DailyNotes note (label ClientRequest), so it is on the phone and searchable with the call's notes</td><td>Through the Daily suite's event bus, like the other Daily apps</td><td>Client material on another device</td><td>The note appears within a minute, behind the website's sign-in</td></tr>
-<tr><td><b>iteration.008 Client context</b></td><td>Drafts use the client's earlier meetings and documents (DailyDocuments, DailyNotes) so table and field names are the real ones</td><td>Only material Fred has labeled for that client</td><td>Mixing two clients' material</td><td>A second draft for the same client uses names from the first</td></tr>
-<tr><td><b>iteration.009 Calendar link</b></td><td>Each request is linked to the DailyCalendar event of the meeting, and the meeting's agenda and minutes list the drafts</td><td>Matched by time: the event that is on when the request arrives</td><td>Back-to-back meetings</td><td>Minutes list every draft of that meeting</td></tr>
+<tr><td><b>iteration.005 Replies</b></td><td>When a draft truly can't go ahead, a question in Output/REPLIES/REPLYnnn.md and a PENDING line pointing to it; Fred answers in the terminal with Reply nnn and his answer, and the draft goes ahead</td><td>Only for a real blocker (is this a report or a screen?); table names and details stay assumptions in the draft</td><td>Too many questions during a call</td><td>Most drafts still need no reply; an answered reply produces the draft within seconds</td></tr>
+<tr><td><b>iteration.005 Handoff</b></td><td>A HANDOFF.md next to each draft: the request, assumptions, questions, Fred's replies and the client's corrections</td><td>Written by ClientRequest with every draft and updated with every reply</td><td>Out of date if the client corrects the draft later</td><td>Kiro can build from the folder alone, without the call</td></tr>
+<tr><td><b>iteration.006 Build in Kiro</b></td><td>Saying "build Vnnn" in Kiro turns the draft into a small project: SQL becomes a schema, sample data and the query run with real output; a program becomes a package with tests; React becomes an app that builds and runs</td><td>A Kiro steering rule, not ClientRequest code: it stays in Kiro, with Fred at the keyboard</td><td>A draft that guessed the schema wrong</td><td>The project builds and its tests pass from a fresh clone</td></tr>
+<tr><td><b>iteration.007 Test, demo, deploy and document</b></td><td>"test Vnnn", "demo Vnnn", "deploy Vnnn" and a one-page summary for the client, all in Kiro</td><td>Deploy only when Fred says so, with Terraform and cost tags, taken down after the demo</td><td>Something left running and billing</td><td>A demo starts with one command and is down again after it</td></tr>
+<tr><td><b>iteration.008 Drafts in DailyNotes</b></td><td>Each draft also becomes a DailyNotes note (label ClientRequest), so it is on the phone and searchable with the call's notes</td><td>Through the Daily suite's event bus, like the other Daily apps</td><td>Client material on another device</td><td>The note appears within a minute, behind the website's sign-in</td></tr>
+<tr><td><b>iteration.009 Client context</b></td><td>Drafts use the client's earlier meetings and documents (DailyDocuments, DailyNotes) so table and field names are the real ones</td><td>Only material Fred has labeled for that client</td><td>Mixing two clients' material</td><td>A second draft for the same client uses names from the first</td></tr>
+<tr><td><b>iteration.010 Calendar link</b></td><td>Each request is linked to the DailyCalendar event of the meeting, and the meeting's agenda and minutes list the drafts</td><td>Matched by time: the event that is on when the request arrives</td><td>Back-to-back meetings</td><td>Minutes list every draft of that meeting</td></tr>
 <tr><td><b>Model upgrade</b></td><td>Claude as the drafting model, for better reading of screens and tables</td><td>A setting change once the model provider's approval is in place</td><td>A different style of draft</td><td>The same tests pass with the new model</td></tr>
 </table></div>
 </div>

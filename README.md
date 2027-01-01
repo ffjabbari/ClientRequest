@@ -49,6 +49,9 @@ The ClientRequest UI shows and programs the rules. Details: `Docs/009-iterations
 - Phase 1 (built and tested): watching, detection, drafts, Output and History. 10 unit tests; live drafts of all three kinds from screenshots.
 - Phase 2 (designed, not built): commands to generate, build, test, demo and document; a public page showing the idea.
 
+Listening (iteration.004): `scripts/setup.py` builds the listener app (`scripts/build-listen.py`); allow Speech Recognition and turn on
+ClientRequest Listen in Screen & System Audio Recording once. Sessions then print `HEARD:` lines and write `Output/TRANSCRIPT.txt` (card 012).
+
 Docs: open `Docs/index.html` (cards 001 to 007 the design, 008 how to run a session); rebuild with `python3 scripts/build_docs.py`.
 Public pages: https://ffjconsultingllc.com/client-request/ (`scripts/publish-public-site.py`, leak-checked). Private copy with the
 Startup card: Docs2 card 060 (`scripts/publish-docs.py`).

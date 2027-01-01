@@ -48,8 +48,13 @@ def test_a_webex_window_is_a_meeting_window():
 
 
 def test_the_live_captions_settings_page_is_not_the_captions_window():
-    cfg = json.loads((Path(__file__).parents[1] / "config.json").read_text())
+    rules = [{"app": "*", "title": "Live Captions", "not_apps": ["System Settings"]}, {"app": "Live Captions", "title": ""}]
     settings = {"app": "System Settings", "title": "Live Captions", "id": 3, "area": 900_000}
-    assert capture.pick([settings], cfg["sources"]["captions"], min_area=20_000) is None
+    assert capture.pick([settings], rules, min_area=20_000) is None
     panel = {"app": "Live Captions", "title": "", "id": 4, "area": 60_000}
-    assert capture.pick([settings, panel], cfg["sources"]["captions"], min_area=20_000)["id"] == 4
+    assert capture.pick([settings, panel], rules, min_area=20_000)["id"] == 4
+
+
+def test_live_captions_is_no_longer_read_from_the_screen():
+    cfg = json.loads((Path(__file__).parents[1] / "config.json").read_text())
+    assert cfg["sources"]["captions"] == [] and cfg["listen"]["on"] is True  # macOS hides Live Captions' text from screen capture

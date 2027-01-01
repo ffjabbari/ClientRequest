@@ -14,13 +14,15 @@ from pathlib import Path
 from typing import Any
 from clientrequest import captions as C, commands, detect, rules as R
 from clientrequest.transcript import Transcript
+from clientrequest import listen as L
 from clientrequest.watch import STATE, Brain, event, handle, log, notify, open_in_editor
 
 COMMANDS_FILE = STATE / "commands.jsonl"   # lines the terminal and the UI send: {"line": ". sql", "from": "terminal"}
 STATE_FILE = STATE / "state.json"          # what the session is doing, for the UI
 SCREEN_SOURCES = ("meet", "notes", "doc")
 LIVE_SOURCES = ("meet", "captions")  # read every snapshot as a conversation (captions roll while people talk)
-NAMES = {"meet": "meeting", "notes": "DailyNotes", "doc": "document", "data": "notes labeled ClientRequest", "captions": "Live Captions",
+FOLLOW_UP = ("also", "and ", "plus", "then", "but ", "with ", "sorted", "sort ", "include", "add ", "only ", "make it", "and also")
+NAMES = {"meet": "meeting", "notes": "DailyNotes", "doc": "document", "data": "notes labeled ClientRequest", "captions": "speech",
          "terminal": "terminal", "ui": "UI"}
 
 
@@ -37,7 +39,7 @@ class Engine:
         self.question: dict | None = None       # the latest question seen, for :o
         self.listening: dict | None = None      # after :y or :m: Fred is answering; :o writes
         self.readers = {s: C.Reader() for s in LIVE_SOURCES}
-        self.transcript = Transcript(brain.out, tuple(cfg.get("transcript_sources", ["captions"]))) if cfg.get("transcript", True) else None
+        self.transcript = Transcript(brain.out, tuple(cfg.get("transcript_sources", ["speech", "mic", "captions"]))) if cfg.get("transcript", True) else None
         self.look = None                        # () -> None: a fresh look at the live windows (set by run), used by :n :o :y :m
         self.cmd_pos = COMMANDS_FILE.stat().st_size if COMMANDS_FILE.exists() else 0
         self.reloaded = time.monotonic()
@@ -103,13 +105,26 @@ class Engine:
         if self.state.mode == "auto":
             return self._draft(source, text, image, fresh, chat, force=False)
         words = chat or fresh
-        if not detect.looks_like_request(words):
+        p = self.state.pending
+        if source == "captions" and p and p.get("source") == "captions" and self._recent(p, 90) and (
+                detect.looks_like_request(words) or detect.norm(words).startswith(FOLLOW_UP)):
+            joined = " ".join(f"{p['words']} {words}".split())  # a spoken follow-up ("also show how many courses...") adds to the request
+            text, fresh = joined, joined
+            words = joined
+        elif not detect.looks_like_request(words):
             return None  # talk, not a request ("sounds good, I'll get back to you"): it never replaces the request waiting for a dot
         self.state.pending = {"source": source, "text": text, "image": image, "fresh": fresh, "chat": chat, "at": datetime.now().isoformat(timespec="seconds"),
-                              "words": " ".join(words.split())[:300]}
+                              "words": " ".join(words.split())[:1200]}
         event("PENDING", f"{NAMES.get(source, source)}: {self.state.pending['words'][:160]}  (type . to draft it, or . sql / . program / . react)", every=0)
         self.save_state()
         return None
+
+    @staticmethod
+    def _recent(p: dict, seconds: float) -> bool:
+        try:
+            return (datetime.now() - datetime.fromisoformat(p["at"])).total_seconds() <= seconds
+        except (KeyError, ValueError):
+            return False
 
     # ---------- commands ----------
     def command(self, prefix: str, arg: str, source: str = "terminal") -> dict:
@@ -169,6 +184,28 @@ class Engine:
                 self.question = {"text": line, "source": source, "context": text[-5000:], "at": datetime.now().isoformat(timespec="seconds")}
             if source == "captions":  # speech in the room: a possible request (manual: PENDING), never a command
                 self.candidate(source, text, None, fresh=line)
+
+    def speech(self, updates: list[tuple]) -> None:
+        """What the listener heard (src "mac": the Mac's sound, "mic": the microphone): the transcript grows with it; each finished line is
+        printed as HEARD, kept as the conversation, and may be a request (PENDING in manual mode) or a question. Speech is never a command."""
+        for u in updates:
+            if u[0] == "ready":
+                what = "the microphone" if u[1].get("src") == "mic" else "the Mac's sound"
+                event("OK", f"listening to {what} (speech to text on this Mac; only the transcript is kept)", every=0)
+            elif u[0] == "error":
+                event("PROBLEM", f"listening: {u[1]}", alert=True, every=600)
+            elif "captions" not in self.state.sources:
+                continue
+            elif u[0] in ("grow", "done", "revise"):
+                _, src, seg, text = u
+                if self.transcript:
+                    self.transcript.add("mic" if src == "mic" else "speech", text, key=f"{src}:{seg}")
+                if u[0] == "done":
+                    event("HEARD", ("(mic) " if src == "mic" else "") + text[:300], every=0)
+                    self.heard = (self.heard + [("captions", text)])[-400:]
+                    if detect.looks_like_question(text) and not self.listening:
+                        self.question = {"text": text, "source": "captions", "context": text, "at": datetime.now().isoformat(timespec="seconds")}
+                    self.candidate("captions", text, None, fresh=text)
 
     # ---------- questions and answers (:n :o :y :m) ----------
     def hear(self, source: str, new_text: str, screen: str) -> None:
@@ -407,8 +444,11 @@ def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in 
             if w and capture.snapshot(w["id"], live_shot):
                 eng.live(src, capture.read_text(live_shot))
     eng.look = look
+    ears = L.Listener(cfg)
+    if not L.EXE.exists():
+        event("WAIT", "the listener isn't built: python3 scripts/build-listen.py (speech to text for the transcript)", every=0)
     event("OK", f"watching started (mode {eng.state.mode}; inputs: meeting and its captions, DailyNotes, documents, notes labeled ClientRequest, "
-                "Live Captions)", alert=True, every=0)
+                "the Mac's sound)", alert=True, every=0)
     windows_seen: dict[str, str | None] = {s: None for s in SCREEN_SOURCES}
     missing_since, failures = None, 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -416,6 +456,9 @@ def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in 
         while not stop["now"]:
             try:
                 eng.read_commands()
+                if "captions" in eng.state.sources:
+                    ears.ensure()
+                    eng.speech(ears.read())
                 if time.monotonic() - eng.reloaded > 60:
                     eng.reload()
                 wins = capture.windows()
@@ -466,5 +509,6 @@ def run(cfg: dict) -> int:  # noqa: C901 - the loop and its guards read best in 
                 event("PROBLEM", f"{why}: {str(exc)[:120]}", alert=True)
                 time.sleep(min(10 * failures, 60))
             time.sleep(cfg["interval_seconds"])
+    ears.stop()
     event("OK", "watching stopped", every=0)
     return 0
