@@ -579,6 +579,76 @@ card("012", "transcript", "📝", "Built and tested", "Transcript", "ClientReque
      ]))], public=False)
 
 
+VOICE = """sequenceDiagram
+    autonumber
+    participant V as A voice (client, iPhone, say, a recording)
+    participant M as The Mac's sound or microphone
+    participant L as ClientRequest Listen
+    participant S as Session terminal
+    participant F as Fred
+    V->>M: Write a SQL query to list all university students over the age of 31
+    M->>L: sound, turned into text on the Mac
+    L->>S: HEARD: Write a SQL query to list all university students over the age of 31
+    L->>S: PENDING: speech: Write a SQL query ... (type . to draft it)
+    F->>S: .  and Enter
+    S-->>F: SQL: ... Output/History/Vnnn/SQL.sql (and Output/SQL.sql)"""
+
+card("013", "voice", "🎙", "Startup", "How to use voice", "ClientRequest: how to use voice (private)",
+     "Four ways to give ClientRequest a spoken request and get a draft: the Mac speaks it, a second phone in your own Meet, your own "
+     "voice through the microphone, or a recording. Start with the first; rehearse a real call with the second.",
+     "The four ways to test voice, step by step, what you should see, and what to check when nothing happens.",
+     [("first", "Before any of them", ul([
+         "!Start the session first, in Terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code>.",
+         "Wait for the line OK: listening to the Mac's sound. Nothing is heard before it.",
+         "Type the dot in that session terminal (. and Enter). In the Meet chat a lone dot can't be seen: type . go there instead.",
+         "A spoken request must name what is wanted: SQL, a query, a program, a script, an app, a screen, a report.",
+         "Close other tabs that play sound: everything the Mac plays is heard (a YouTube ad too).",
+     ])), ("flow", "What happens", diagram("A spoken request, from the voice to the draft", VOICE)),
+      ("say", "1. The Mac says it (10 seconds)", table(["Step", "Do"], [
+          ["1", "Open a second Terminal window (Cmd+N). Keep the session terminal visible."],
+          ["2", "!In the second window type: <code>say \"Write a SQL query to list all university students over the age of 31\"</code> and Enter"],
+          ["3", "In the session terminal: HEARD: and PENDING: lines appear within a few seconds"],
+          ["4", "Click in the session terminal, type . and Enter: a SQL: line, and Output/SQL.sql opens in Kiro"],
+      ]) + note("Tested Jan 1, 2027: heard word for word, twice in a row.")),
+      ("phone", "2. Your iPhone in your own Meet (the real rehearsal)", table(["Step", "Do"], [
+          ["1", "On the Mac, start or open a Google Meet and join it"],
+          ["2", "Mute the Mac's microphone in Meet, so your voice isn't heard twice"],
+          ["3", "On the iPhone, join the same meeting (the Meet app, or the link in Safari); keep it a few feet from the Mac"],
+          ["4", "Speak into the iPhone: \"Write a SQL query to list all university students over the age of 31\""],
+          ["5", "Your voice comes out of the Mac like a client's would: HEARD: and PENDING: in the session terminal; type . there"],
+      ]) + note("This is exactly a client call: any call app (Webex, Zoom, Teams, Meet) works the same way. Headphones on the Mac are fine.")),
+      ("mic", "3. Your own voice through the microphone", table(["Step", "Do"], [
+          ["1", "!In config.json, under \"listen\", set <code>\"mic\": true</code>"],
+          ["2", "End the session (Ctrl-C) and start it again"],
+          ["3", "The first time, macOS asks about the microphone for ClientRequest Listen: Allow"],
+          ["4", "Wait for OK: listening to the microphone, then just speak the request"],
+          ["5", "HEARD: (mic) ... and PENDING: appear; type . in the session terminal"],
+      ]) + note("Also how a client across the desk is heard. Set \"mic\": false again for calls, so your own talk doesn't fill the transcript.")),
+      ("memo", "4. A recording from the iPhone", table(["Step", "Do"], [
+          ["1", "On the iPhone, open Voice Memos and record: \"Write a SQL query to list all university students over the age of 31\""],
+          ["2", "Share it to the Mac with AirDrop (it lands in Downloads)"],
+          ["3", "On the Mac, double-click the file; it plays in QuickTime"],
+          ["4", "HEARD: and PENDING: appear; type . in the session terminal"],
+      ]) + note("Works, but it's slower than 1 and 2; useful to replay the same request many times.")),
+      ("see", "What you should see", pre(
+          "OK: 2027-01-01 11:48:20 listening to the Mac's sound (speech to text on this Mac; only the transcript is kept)\n"
+          "HEARD: 2027-01-01 11:48:36 Write a SQL query to list all university students over the age of 31\n"
+          "PENDING: 2027-01-01 11:48:36 speech: Write a SQL query to list all university students over the age of 31  (type . to draft it, ...)\n"
+          ".\n"
+          "RULE: 2027-01-01 11:48:40 . (terminal): drafting now\n"
+          "SQL: 2027-01-01 11:48:44 Output/History/V030/SQL.sql: Write a SQL query to list all university students over the age of 31")
+       + note("Output/TRANSCRIPT.txt gets the same line with its time: keep it open in Kiro.")),
+      ("fix", "When nothing happens", table(["Check", "How"], [
+          ["Is the session running and listening?", "The session terminal shows OK: listening to the Mac's sound; if not, start the session again"],
+          ["Did you type the dot in the right place?", "In the session terminal (. and Enter). In the Meet chat only . go works"],
+          ["Was it heard at all?", "A HEARD: line in the session terminal, and the line in Output/TRANSCRIPT.txt"],
+          ["HEARD but no PENDING?", "The request didn't name what is wanted: say \"a SQL query\", \"a program\", \"a React app\""],
+          ["PROBLEM: listening: can't capture the Mac's sound", "System Settings, Privacy & Security, Screen & System Audio Recording: ClientRequest Listen on; it applies the next time the listener starts (within a minute)"],
+          ["Is the sound playing on the Mac?", "The Mac's volume is up (headphones are fine); the iPhone in Meet isn't muted"],
+          ["The grey box over the screen", "macOS Live Captions; ClientRequest doesn't use it. Turn it off in System Settings, Accessibility, Live Captions"],
+      ]))], public=False)
+
+
 INDEX = """<!DOCTYPE html>
 <html lang="en">
 <head>

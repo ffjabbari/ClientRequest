@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>013 · How to use voice · ClientRequest</title>
+<link rel="stylesheet" href="cards.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head><body>
+<nav class="topnav"><a class="back" href="index.html">← All cards</a><span class="title">013 · How to use voice</span></nav>
+<div class="hero"><div class="label">Card 013 · Startup · Dec 30, 2026</div><h1>ClientRequest: how to use voice (private)</h1>
+<p>Four ways to give ClientRequest a spoken request and get a draft: the Mac speaks it, a second phone in your own Meet, your own voice through the microphone, or a recording. Start with the first; rehearse a real call with the second.</p></div>
+<div class="layout"><aside class="toc"><h4>On this page</h4>
+<a href="#first">Before any of them</a><a href="#flow">What happens</a><a href="#say">1. The Mac says it (10 seconds)</a><a href="#phone">2. Your iPhone in your own Meet (the real rehearsal)</a><a href="#mic">3. Your own voice through the microphone</a><a href="#memo">4. A recording from the iPhone</a><a href="#see">What you should see</a><a href="#fix">When nothing happens</a></aside>
+<main class="main">
+<div class="section" id="first"><div class="sh"><h2>Before any of them</h2></div>
+<div class="card"><ul><li>Start the session first, in Terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code>.</li><li>Wait for the line OK: listening to the Mac's sound. Nothing is heard before it.</li><li>Type the dot in that session terminal (. and Enter). In the Meet chat a lone dot can't be seen: type . go there instead.</li><li>A spoken request must name what is wanted: SQL, a query, a program, a script, an app, a screen, a report.</li><li>Close other tabs that play sound: everything the Mac plays is heard (a YouTube ad too).</li></ul></div>
+</div>
+
+<div class="section" id="flow"><div class="sh"><h2>What happens</h2></div>
+<div class="diagram"><h4>A spoken request, from the voice to the draft</h4><div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant V as A voice (client, iPhone, say, a recording)
+    participant M as The Mac's sound or microphone
+    participant L as ClientRequest Listen
+    participant S as Session terminal
+    participant F as Fred
+    V->>M: Write a SQL query to list all university students over the age of 31
+    M->>L: sound, turned into text on the Mac
+    L->>S: HEARD: Write a SQL query to list all university students over the age of 31
+    L->>S: PENDING: speech: Write a SQL query ... (type . to draft it)
+    F->>S: .  and Enter
+    S-->>F: SQL: ... Output/History/Vnnn/SQL.sql (and Output/SQL.sql)
+</div></div>
+</div>
+
+<div class="section" id="say"><div class="sh"><h2>1. The Mac says it (10 seconds)</h2></div>
+<div class="card flush"><table>
+<tr><th>Step</th><th>Do</th></tr>
+<tr><td><b>1</b></td><td>Open a second Terminal window (Cmd+N). Keep the session terminal visible.</td></tr>
+<tr><td><b>2</b></td><td>In the second window type: <code>say "Write a SQL query to list all university students over the age of 31"</code> and Enter</td></tr>
+<tr><td><b>3</b></td><td>In the session terminal: HEARD: and PENDING: lines appear within a few seconds</td></tr>
+<tr><td><b>4</b></td><td>Click in the session terminal, type . and Enter: a SQL: line, and Output/SQL.sql opens in Kiro</td></tr>
+</table></div>
+<div class="note">Tested Jan 1, 2027: heard word for word, twice in a row.</div>
+</div>
+
+<div class="section" id="phone"><div class="sh"><h2>2. Your iPhone in your own Meet (the real rehearsal)</h2></div>
+<div class="card flush"><table>
+<tr><th>Step</th><th>Do</th></tr>
+<tr><td><b>1</b></td><td>On the Mac, start or open a Google Meet and join it</td></tr>
+<tr><td><b>2</b></td><td>Mute the Mac's microphone in Meet, so your voice isn't heard twice</td></tr>
+<tr><td><b>3</b></td><td>On the iPhone, join the same meeting (the Meet app, or the link in Safari); keep it a few feet from the Mac</td></tr>
+<tr><td><b>4</b></td><td>Speak into the iPhone: "Write a SQL query to list all university students over the age of 31"</td></tr>
+<tr><td><b>5</b></td><td>Your voice comes out of the Mac like a client's would: HEARD: and PENDING: in the session terminal; type . there</td></tr>
+</table></div>
+<div class="note">This is exactly a client call: any call app (Webex, Zoom, Teams, Meet) works the same way. Headphones on the Mac are fine.</div>
+</div>
+
+<div class="section" id="mic"><div class="sh"><h2>3. Your own voice through the microphone</h2></div>
+<div class="card flush"><table>
+<tr><th>Step</th><th>Do</th></tr>
+<tr><td><b>1</b></td><td>In config.json, under "listen", set <code>"mic": true</code></td></tr>
+<tr><td><b>2</b></td><td>End the session (Ctrl-C) and start it again</td></tr>
+<tr><td><b>3</b></td><td>The first time, macOS asks about the microphone for ClientRequest Listen: Allow</td></tr>
+<tr><td><b>4</b></td><td>Wait for OK: listening to the microphone, then just speak the request</td></tr>
+<tr><td><b>5</b></td><td>HEARD: (mic) ... and PENDING: appear; type . in the session terminal</td></tr>
+</table></div>
+<div class="note">Also how a client across the desk is heard. Set "mic": false again for calls, so your own talk doesn't fill the transcript.</div>
+</div>
+
+<div class="section" id="memo"><div class="sh"><h2>4. A recording from the iPhone</h2></div>
+<div class="card flush"><table>
+<tr><th>Step</th><th>Do</th></tr>
+<tr><td><b>1</b></td><td>On the iPhone, open Voice Memos and record: "Write a SQL query to list all university students over the age of 31"</td></tr>
+<tr><td><b>2</b></td><td>Share it to the Mac with AirDrop (it lands in Downloads)</td></tr>
+<tr><td><b>3</b></td><td>On the Mac, double-click the file; it plays in QuickTime</td></tr>
+<tr><td><b>4</b></td><td>HEARD: and PENDING: appear; type . in the session terminal</td></tr>
+</table></div>
+<div class="note">Works, but it's slower than 1 and 2; useful to replay the same request many times.</div>
+</div>
+
+<div class="section" id="see"><div class="sh"><h2>What you should see</h2></div>
+<div class="card"><pre class="code">OK: 2027-01-01 11:48:20 listening to the Mac&#x27;s sound (speech to text on this Mac; only the transcript is kept)
+HEARD: 2027-01-01 11:48:36 Write a SQL query to list all university students over the age of 31
+PENDING: 2027-01-01 11:48:36 speech: Write a SQL query to list all university students over the age of 31  (type . to draft it, ...)
+.
+RULE: 2027-01-01 11:48:40 . (terminal): drafting now
+SQL: 2027-01-01 11:48:44 Output/History/V030/SQL.sql: Write a SQL query to list all university students over the age of 31</pre></div>
+<div class="note">Output/TRANSCRIPT.txt gets the same line with its time: keep it open in Kiro.</div>
+</div>
+
+<div class="section" id="fix"><div class="sh"><h2>When nothing happens</h2></div>
+<div class="card flush"><table>
+<tr><th>Check</th><th>How</th></tr>
+<tr><td><b>Is the session running and listening?</b></td><td>The session terminal shows OK: listening to the Mac's sound; if not, start the session again</td></tr>
+<tr><td><b>Did you type the dot in the right place?</b></td><td>In the session terminal (. and Enter). In the Meet chat only . go works</td></tr>
+<tr><td><b>Was it heard at all?</b></td><td>A HEARD: line in the session terminal, and the line in Output/TRANSCRIPT.txt</td></tr>
+<tr><td><b>HEARD but no PENDING?</b></td><td>The request didn't name what is wanted: say "a SQL query", "a program", "a React app"</td></tr>
+<tr><td><b>PROBLEM: listening: can't capture the Mac's sound</b></td><td>System Settings, Privacy &amp; Security, Screen &amp; System Audio Recording: ClientRequest Listen on; it applies the next time the listener starts (within a minute)</td></tr>
+<tr><td><b>Is the sound playing on the Mac?</b></td><td>The Mac's volume is up (headphones are fine); the iPhone in Meet isn't muted</td></tr>
+<tr><td><b>The grey box over the screen</b></td><td>macOS Live Captions; ClientRequest doesn't use it. Turn it off in System Settings, Accessibility, Live Captions</td></tr>
+</table></div>
+</div>
+
+</main></div>
+<script src="cards.js"></script>
+</body></html>
