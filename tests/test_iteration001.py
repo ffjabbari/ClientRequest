@@ -406,3 +406,27 @@ def test_captions_can_be_switched_off(eng):
     eng.live("captions", "x y z")
     eng.live("captions", "x y z\nhow do we bill the customers monthly?")
     assert eng.question is None
+
+
+# Dec 31, 2026 live test: Meet's "Your meeting's ready" box was over the chat, and the ". sql" bubble came in the same minute
+REAL = ("In-call messages\nX\nLet participants send messages\nYour meeting's ready\nX\n8:36 PM\nAdd others\n"
+        "Or share this meeting link with others you want in\nwrite sql to list women over age Of\nthe meeting\n"
+        "24 taking classes at the university\nmeet.google.com/jya-crtp-ben\nPeople who use this meeting link must get your\n"
+        "permission before they can join.\n{cmd}Send a message\nJoined as ffjabbari@gmail.com")
+
+
+def test_meets_ready_box_is_not_part_of_the_chat_message():
+    msg = detect.last_chat_message(REAL.format(cmd=""))
+    assert msg == "write sql to list women over age Of 24 taking classes at the university"
+
+
+def test_a_command_bubble_in_the_same_minute_runs_and_its_bullet_dot_counts(eng):
+    eng.screen("meet", REAL.format(cmd="• sql\n"), None)  # the screen reader shows the dot of ". sql" as a bullet
+    assert (eng.brain.out / "SQL.sql").exists()
+    assert any("women over age" in p for p in eng.prompts)
+
+
+def test_dot_go_drafts_like_a_lone_dot(eng):
+    eng.screen("meet", REAL.format(cmd=". go\n"), None)
+    assert (eng.brain.out / "SQL.sql").exists()
+    assert commands.parse(". go") == (".", "go") and commands.run(".", "go", commands.State(), {}, None)["draft"]["kind"] is None

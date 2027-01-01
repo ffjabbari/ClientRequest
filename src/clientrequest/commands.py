@@ -1,6 +1,7 @@
 """Fred's commands (iteration.001). A line that starts with a prefix, typed anywhere ClientRequest reads: the session terminal, the UI,
 the meeting chat (Fred's own messages only), a DailyNotes note, a Google Doc or a Word document.
   .                  do it now: draft the current request with the active rules
+  . go  (. now)      the same; use it in the meeting chat, where a lone dot is too small for the screen reader to see
   . <rule>           run a rule (sql, react, postgres, auto, manual, ...)
   . <English>        an instruction for the drafts, kept for this session
   ..                 do it now with the default rules only
@@ -37,6 +38,7 @@ SOURCES = {"meet": "meet", "meeting": "meet", "chat": "meet", "zoom": "meet", "t
            "dailynotes": "notes", "doc": "doc", "docs": "doc", "document": "doc", "word": "doc", "google": "doc", "data": "data", "label": "data",
            "captions": "captions", "caption": "captions", "cc": "captions", "live": "captions", "room": "captions"}
 ALL_SOURCES = ("meet", "notes", "doc", "data", "captions")
+GO_WORDS = ("go", "now", "do it")
 
 
 def parse(line: str, bare: bool = False) -> tuple[str, str] | None:
@@ -135,6 +137,8 @@ def run(prefix: str, arg: str, st: State, rules: dict, store) -> dict:
     if prefix in ("...", ":"):
         return {"say": "explanation: " + (f"{arg[:120]}" if arg else "take the document on the screen and do what it says"), "explain": arg}
     keep = prefix == ".."
+    if arg.strip().lower() in GO_WORDS:  # ". go": the same as a lone dot, which the screen reader can't see in a chat bubble
+        arg = ""
     if not arg:
         return {"say": "drafting now" + (" with the default rules only" if keep else ""), "draft": {"kind": None, "defaults_only": keep}}
     if word in ("help", "rules", "status") and ":" not in arg:

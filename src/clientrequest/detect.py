@@ -75,14 +75,31 @@ def last_chat_message(text: str, names: list[str] | None = None) -> str | None:
     if not marks:
         return None
     skip = {n.lower() for n in (names or [])}
+    popup = any(x.lower().startswith(POPUP_START) for x in lines)
     out = []
     for x in lines[marks[-1] + 1:]:
         low = x.lower()
         if not x or any(low.startswith(e) for e in CHAT_END) or low in skip:
             break
-        out.append(x)
-    msg = " ".join(out).strip()
-    return msg if len(msg) >= 8 or msg.startswith((".", "@")) else None  # a short message can still be a command (". sql")
+        if meet_ui(low, popup):
+            continue  # Meet's "Your meeting's ready" box sits over the chat; its lines get mixed into the message
+        x = BULLET.sub(". ", x)  # the screen reader sees the dot of ". sql" as a bullet
+        out.append(("\n" if out and x.startswith((".", "@", ":")) else " ") + x if out else x)  # a command bubble stays its own line
+    msg = "".join(out).strip()
+    return msg if len(msg) >= 8 or msg.startswith((".", "@", ":")) else None  # a short message can still be a command (". sql")
+
+
+# Meet's "Your meeting's ready" box, shown over the chat at the start of a call
+POPUP_START = ("your meeting's ready", "your meeting’s ready", "or share this meeting link")
+POPUP_LINES = ("your meeting's ready", "your meeting’s ready", "add others", "or share this meeting link", "people who use this meeting link",
+               "permission before they can join", "copy link", "share joining info", "joined as ")
+BULLET = re.compile(r"^[•·◦▪]\s+(?=\S)")
+
+
+def meet_ui(low: str, popup: bool) -> bool:
+    if re.match(r"^(https://)?meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}$", low) or low.startswith("joined as "):
+        return True
+    return popup and (low.startswith(POPUP_LINES) or low == "the meeting")
 
 
 NAMED_STAMP = re.compile(r"^\s*(?P<who>[A-Z][\w'.-]*(?: [A-Z][\w'.-]*){0,3})\s+\d{1,2}[:.]\d{2}\s?(AM|PM|am|pm)?\s*$")

@@ -244,6 +244,7 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
       ])),
       ("commands", "Commands", table(["Type", "Does", "Example"], [
          [".", "Draft the current request now, with the active rules", "."],
+         [". go", "The same as a lone dot. Use it in the meeting chat: the screen reader can't see a dot alone in a chat bubble", ". go"],
          [". rule", "Run a rule", ". sql · . react · . postgres · . auto"],
          [". English", "An instruction for this session's drafts", ". use window functions"],
          ["..", "Draft now with the default rules only", ".."],
@@ -392,6 +393,7 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
       ]) + note("Only Fred types commands. In the meeting chat a command counts only from Fred; the client just talks, types or shows a screen.")),
       ("commands", "4. The commands", table(["Type", "Does"], [
           [".", "Draft the waiting request now"],
+          [". go", "The same, for the meeting chat (a lone dot is too small to read there)"],
           [". sql / . program / . react", "Draft it as that kind"],
           [". postgres (any rule name)", "Run that rule"],
           [". use window functions (any words)", "An instruction for this session's drafts"],
