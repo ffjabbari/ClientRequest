@@ -5,14 +5,17 @@ import subprocess  # noqa: S404 (fixed argv: /usr/sbin/screencapture)
 from pathlib import Path
 
 
+FLOATING = {"Live Captions", "LiveCaptions"}  # apps whose window floats above the others (kCGWindowLayer is not 0)
+
+
 def windows() -> list[dict]:
     """Windows on screen: id, app, title, size. Titles are empty until Screen Recording is allowed."""
     import Quartz
     opts = Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements
     out = []
     for w in Quartz.CGWindowListCopyWindowInfo(opts, Quartz.kCGNullWindowID) or []:
-        if w.get("kCGWindowLayer", 1) != 0:
-            continue
+        if w.get("kCGWindowLayer", 1) != 0 and str(w.get("kCGWindowOwnerName", "")) not in FLOATING:
+            continue  # menus, the Dock and overlays; macOS Live Captions floats above every window and is kept
         b = w.get("kCGWindowBounds", {})
         out.append({"id": int(w["kCGWindowNumber"]), "app": str(w.get("kCGWindowOwnerName", "")), "title": str(w.get("kCGWindowName", "") or ""),
                     "area": int(b.get("Width", 0)) * int(b.get("Height", 0))})
