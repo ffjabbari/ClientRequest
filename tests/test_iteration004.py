@@ -69,3 +69,33 @@ def test_a_spoken_follow_up_joins_the_waiting_request(eng):  # noqa: F811
     eng.speech([("done", "mac", "1.3", "sounds good")])
     assert eng.state.pending["words"] == "Can you write a SQL query that lists the students older than 30? Also show how many courses each one takes"
     assert any(x.startswith("PENDING: speech: Can you write") for x in eng.said)
+
+
+def test_a_one_word_fragment_starts_the_next_line_instead_of_standing_alone():
+    s = L.Speech("mac", quiet=3, run=1)
+    assert s.feed({"seg": 1, "text": "Write"}, 0) == [("grow", "mac", "1.1", "Write")]
+    got = s.feed({"seg": 2, "text": "a SQL query to list students"}, 1)
+    assert got == [("drop", "mac", "1.1", ""), ("grow", "mac", "1.2", "Write a SQL query to list students")]
+    assert s.feed({"seg": 2, "text": "a SQL query to list students over 31"}, 2) == [("grow", "mac", "1.2", "Write a SQL query to list students over 31")]
+    assert s.tick(6) == [("done", "mac", "1.2", "Write a SQL query to list students over 31")]
+    assert s.feed({"seg": 3, "text": "next thing here"}, 7) == [("grow", "mac", "1.3", "next thing here")]  # the carry was used once
+
+
+def test_a_dropped_fragment_leaves_the_transcript(eng):  # noqa: F811
+    eng.speech([("grow", "mac", "1.1", "Write"), ("drop", "mac", "1.1", ""), ("grow", "mac", "1.2", "Write a SQL query for students over 31"),
+                ("done", "mac", "1.2", "Write a SQL query for students over 31")])
+    lines = [x for x in (eng.brain.out / "TRANSCRIPT.txt").read_text().splitlines()[2:] if x]
+    assert len(lines) == 1 and lines[0].endswith("Write a SQL query for students over 31")
+
+
+def test_ordinary_talk_in_a_video_is_not_a_spoken_request(eng):  # noqa: F811
+    eng.speech([("done", "mac", "1.1", "It made an impression on me and since then I've looked in the mirror every morning")])
+    eng.speech([("done", "mac", "1.2", "Most people think it is all they'll ever need")])
+    assert eng.state.pending is None
+
+
+def test_saying_the_same_request_again_does_not_double_it(eng):  # noqa: F811
+    r = "Write a SQL query to list all university students over the age of 31"
+    eng.speech([("done", "mac", "1.1", r)])
+    eng.speech([("done", "mac", "1.2", r)])
+    assert eng.state.pending["words"] == r

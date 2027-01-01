@@ -33,6 +33,14 @@ class Transcript:
             self.lines.append([f"{self.clock():%H:%M:%S}", source, line.strip()])
         self.write()
 
+    def drop(self, key: str) -> None:
+        """Take a line out (a fragment that became the start of the next line)."""
+        if key in self.keys:
+            i = self.keys.pop(key)
+            del self.lines[i]
+            self.keys = {k: (j - 1 if j > i else j) for k, j in self.keys.items()}
+            self.write()
+
     def text(self) -> str:
         head = f"Transcript, session started {self.started:%Y-%m-%d %H:%M} (words can be misheard; speakers are not named: [heard] is the Mac's sound, [mic] the microphone)\n\n"
         return head + "".join(f"{t}  [{LABELS.get(s, s)}]  {x}\n" for t, s, x in self.lines)

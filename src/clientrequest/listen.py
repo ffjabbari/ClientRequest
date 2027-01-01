@@ -30,6 +30,9 @@ class Speech:
     text: str = ""
     changed: float = 0.0
     finished: dict = field(default_factory=dict)  # seg -> its text when finished
+    carry: str = ""    # a fragment of one or two words cut off by a new line: it starts the next line instead of standing alone
+    carried: str = ""  # the key of that fragment's line, to take it out of the transcript
+    carry_for: int | None = None  # the line the fragment starts
 
     def feed(self, rec: dict, now: float) -> list[tuple]:
         seg, text = rec.get("seg"), " ".join(str(rec.get("text", "")).split())
@@ -42,7 +45,17 @@ class Speech:
             return []
         out: list[tuple] = []
         if self.seg is not None and seg != self.seg:
-            out += self._finish()
+            if len(self.text.split()) < 3 and not self.finished.get(self.seg):
+                self.carry, self.carried = self.text, f"{self.run}.{self.seg}"
+                self.finished[self.seg] = self.text
+                out.append(("drop", self.src, self.carried, ""))
+                self.seg, self.text = None, ""
+            else:
+                out += self._finish()
+        if self.carry and seg != self.seg:
+            self.carry_for = seg
+        if self.carry and getattr(self, "carry_for", None) == seg:
+            text = f"{self.carry} {text}"
         if seg != self.seg or text != self.text:
             self.seg, self.text, self.changed = seg, text, now
             out.append(("grow", self.src, f"{self.run}.{seg}", text))
@@ -58,6 +71,8 @@ class Speech:
             return []
         self.finished[self.seg] = self.text
         done = ("done", self.src, f"{self.run}.{self.seg}", self.text)
+        if getattr(self, "carry_for", None) == self.seg:
+            self.carry, self.carry_for = "", None
         self.seg, self.text = None, ""
         if len(self.finished) > 500:
             for k in sorted(self.finished)[:250]:

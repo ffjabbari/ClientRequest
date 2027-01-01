@@ -141,7 +141,7 @@
     "on": true,
     "mic": false,
     "locale": "en-US",
-    "pause_seconds": 1.2,
+    "pause_seconds": 2.5,
     "seg_seconds": 45,
     "quiet_seconds": 3
   },

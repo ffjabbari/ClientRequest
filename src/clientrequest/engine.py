@@ -107,12 +107,15 @@ class Engine:
         words = chat or fresh
         p = self.state.pending
         if source == "captions" and p and p.get("source") == "captions" and self._recent(p, 90) and (
-                detect.looks_like_request(words) or detect.norm(words).startswith(FOLLOW_UP)):
+                detect.looks_like_request(words) or detect.norm(words).startswith(FOLLOW_UP)) and (
+                detect.norm(words) not in detect.norm(p["words"]) and detect.similar(words, p["words"]) < 0.85):
             joined = " ".join(f"{p['words']} {words}".split())  # a spoken follow-up ("also show how many courses...") adds to the request
             text, fresh = joined, joined
             words = joined
         elif not detect.looks_like_request(words):
             return None  # talk, not a request ("sounds good, I'll get back to you"): it never replaces the request waiting for a dot
+        elif source == "captions" and not detect.guess(words):
+            return None  # speech must name what is wanted (SQL, a program, an app, a report): people say "I need" and "make" all the time
         self.state.pending = {"source": source, "text": text, "image": image, "fresh": fresh, "chat": chat, "at": datetime.now().isoformat(timespec="seconds"),
                               "words": " ".join(words.split())[:1200]}
         event("PENDING", f"{NAMES.get(source, source)}: {self.state.pending['words'][:160]}  (type . to draft it, or . sql / . program / . react)", every=0)
@@ -196,6 +199,9 @@ class Engine:
                 event("PROBLEM", f"listening: {u[1]}", alert=True, every=600)
             elif "captions" not in self.state.sources:
                 continue
+            elif u[0] == "drop":
+                if self.transcript:
+                    self.transcript.drop(f"{u[1]}:{u[2]}")
             elif u[0] in ("grow", "done", "revise"):
                 _, src, seg, text = u
                 if self.transcript:
