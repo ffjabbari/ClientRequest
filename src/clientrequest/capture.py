@@ -21,9 +21,9 @@ def windows() -> list[dict]:
 
 def pick(wins: list[dict], rules: list[dict], min_area: int = 200_000) -> dict | None:
     """The largest window that matches a rule (app name, and a word in the title if the rule has one), in rule order.
-    A rule with app "*" matches any app by its title (macOS Live Captions' window is found that way)."""
+    A rule with app "*" matches any app by its title (macOS Live Captions' window is found that way); "not_apps" leaves some out (System Settings has a Live Captions page)."""
     for r in rules:
-        hits = [w for w in wins if (r["app"] == "*" or w["app"] == r["app"]) and (not r.get("title") or r["title"].lower() in w["title"].lower())
+        hits = [w for w in wins if (r["app"] == "*" or w["app"] == r["app"]) and w["app"] not in r.get("not_apps", ()) and (not r.get("title") or r["title"].lower() in w["title"].lower())
                 and w["area"] > min_area]
         if hits:
             return max(hits, key=lambda w: w["area"])

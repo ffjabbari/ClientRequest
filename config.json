@@ -126,7 +126,16 @@
     "captions": [
       {
         "app": "*",
-        "title": "Live Captions"
+        "title": "Live Captions",
+        "not_apps": [
+          "System Settings",
+          "Google Chrome",
+          "Safari",
+          "Arc",
+          "Kiro",
+          "Visual Studio Code",
+          "Finder"
+        ]
       },
       {
         "app": "Live Captions",
