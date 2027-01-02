@@ -8,10 +8,10 @@
 <div class="hero"><div class="label">Card 013 · Startup · Dec 30, 2026</div><h1>ClientRequest: how to use voice (private)</h1>
 <p>Four ways to give ClientRequest a spoken request and get a draft: the Mac speaks it, a second phone in your own Meet, your own voice through the microphone, or a recording. Start with the first; rehearse a real call with the second.</p></div>
 <div class="layout"><aside class="toc"><h4>On this page</h4>
-<a href="#first">Before any of them</a><a href="#flow">What happens</a><a href="#say">1. The Mac says it (10 seconds)</a><a href="#phone">2. Your iPhone in your own Meet (the real rehearsal)</a><a href="#mic">3. Your own voice through the microphone</a><a href="#memo">4. A recording from the iPhone</a><a href="#see">What you should see</a><a href="#fix">When nothing happens</a></aside>
+<a href="#first">Before any of them</a><a href="#flow">What happens</a><a href="#choose">Read it, then choose or correct</a><a href="#say">1. The Mac says it (10 seconds)</a><a href="#phone">2. Your iPhone in your own Meet (the real rehearsal)</a><a href="#mic">3. Your own voice through the microphone</a><a href="#memo">4. A recording from the iPhone</a><a href="#see">What you should see</a><a href="#fix">When nothing happens</a></aside>
 <main class="main">
 <div class="section" id="first"><div class="sh"><h2>Before any of them</h2></div>
-<div class="card"><ul><li>Start the session first, in Terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code>.</li><li>Wait for the line OK: listening to the Mac's sound. Nothing is heard before it.</li><li>Type the dot in that session terminal (. and Enter). In the Meet chat a lone dot can't be seen: type . go there instead.</li><li>A spoken request must name what is wanted: SQL, a query, a program, a script, an app, a screen, a report.</li><li>Close other tabs that play sound: everything the Mac plays is heard (a YouTube ad too).</li></ul></div>
+<div class="card"><ul><li>Start the session first, in Terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code>.</li><li>Wait for the line OK: listening to the Mac's sound. Nothing is heard before it.</li><li>Type the dot in that session terminal (. and Enter). In the Meet chat a lone dot can't be seen: type . go there instead.</li><li>Read the PENDING line first: it starts with what ClientRequest thinks it is (SQL?, PROGRAM?, REACT?, QUESTION?).</li><li>Close other tabs that play sound: everything the Mac plays is heard (a YouTube ad too).</li></ul></div>
 </div>
 
 <div class="section" id="flow"><div class="sh"><h2>What happens</h2></div>
@@ -30,6 +30,17 @@ sequenceDiagram
     F->>S: .  and Enter
     S-->>F: SQL: ... Output/History/Vnnn/SQL.sql (and Output/SQL.sql)
 </div></div>
+</div>
+
+<div class="section" id="choose"><div class="sh"><h2>Read it, then choose or correct</h2></div>
+<div class="card flush"><table>
+<tr><th>You see</th><th>You type</th></tr>
+<tr><td><b>The kind and the words are right</b></td><td>. (and Enter)</td></tr>
+<tr><td><b>The kind is wrong, or missing (HEARD but no PENDING: "UL quarry" for "SQL query")</b></td><td>.s for SQL, .p for a program, .r for React, .q to answer it as a question</td></tr>
+<tr><td><b>The words are off</b></td><td>: &lt;what it should be&gt;, for example : SQL query, students over 35; then .</td></tr>
+<tr><td><b>Both, in one line</b></td><td>.s students over 35, sorted by last name</td></tr>
+</table></div>
+<div class="note">Any start of the word works: .s .sq .sql, .p .pro .program, .r .re .react, .q .qu .question. A dot with nothing waiting drafts the last thing heard (3 minutes).</div>
 </div>
 
 <div class="section" id="say"><div class="sh"><h2>1. The Mac says it (10 seconds)</h2></div>
@@ -94,7 +105,7 @@ SQL: 2027-01-01 11:55:43 Output/History/V030/SQL.sql: Write Query to list all un
 <tr><td><b>Is the session running and listening?</b></td><td>The session terminal shows OK: listening to the Mac's sound; if not, start the session again</td></tr>
 <tr><td><b>Did you type the dot in the right place?</b></td><td>In the session terminal (. and Enter). In the Meet chat only . go works</td></tr>
 <tr><td><b>Was it heard at all?</b></td><td>A HEARD: line in the session terminal, and the line in Output/TRANSCRIPT.txt</td></tr>
-<tr><td><b>HEARD but no PENDING?</b></td><td>The request didn't name what is wanted: say "a SQL query", "a program", "a React app"</td></tr>
+<tr><td><b>HEARD but no PENDING?</b></td><td>It was misheard or didn't name what is wanted: type .s, .p, .r or .q anyway, or : and what it should be</td></tr>
 <tr><td><b>PROBLEM: listening: can't capture the Mac's sound</b></td><td>System Settings, Privacy &amp; Security, Screen &amp; System Audio Recording: ClientRequest Listen on; it applies the next time the listener starts (within a minute)</td></tr>
 <tr><td><b>Is the sound playing on the Mac?</b></td><td>The Mac's volume is up (headphones are fine); the iPhone in Meet isn't muted</td></tr>
 <tr><td><b>The grey box over the screen</b></td><td>macOS Live Captions; ClientRequest doesn't use it. Turn it off in System Settings, Accessibility, Live Captions</td></tr>

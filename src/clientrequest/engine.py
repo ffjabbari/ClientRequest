@@ -21,6 +21,7 @@ COMMANDS_FILE = STATE / "commands.jsonl"   # lines the terminal and the UI send:
 STATE_FILE = STATE / "state.json"          # what the session is doing, for the UI
 SCREEN_SOURCES = ("meet", "notes", "doc")
 LIVE_SOURCES = ("meet", "captions")  # read every snapshot as a conversation (captions roll while people talk)
+ASKS_FOR = ("write", "create", "build", "make", "generate", "draft", "give me", "list", "show", "code")  # in a question, these ask for a draft
 FOLLOW_UP = ("also", "and ", "plus", "then", "but ", "with ", "sorted", "sort ", "include", "add ", "only ", "make it", "and also")
 NAMES = {"meet": "meeting", "notes": "DailyNotes", "doc": "document", "data": "notes labeled ClientRequest", "captions": "speech",
          "terminal": "terminal", "ui": "UI"}
@@ -108,7 +109,7 @@ class Engine:
         words = chat or fresh
         p = self.state.pending
         if source == "captions" and p and p.get("source") == "captions" and self._recent(p, 90) and (
-                detect.looks_like_request(words) or detect.norm(words).startswith(FOLLOW_UP)) and (
+                detect.norm(words).startswith(FOLLOW_UP) or (detect.looks_like_request(words) and not detect.guess(words))) and (
                 detect.norm(words) not in detect.norm(p["words"]) and detect.similar(words, p["words"]) < 0.85):
             joined = " ".join(f"{p['words']} {words}".split())  # a spoken follow-up ("also show how many courses...") adds to the request
             text, fresh = joined, joined
@@ -119,9 +120,51 @@ class Engine:
             return None  # speech must name what is wanted (SQL, a program, an app, a report): people say "I need" and "make" all the time
         self.state.pending = {"source": source, "text": text, "image": image, "fresh": fresh, "chat": chat, "at": datetime.now().isoformat(timespec="seconds"),
                               "words": " ".join(words.split())[:1200]}
-        event("PENDING", f"{NAMES.get(source, source)}: {self.state.pending['words'][:160]}  (type . to draft it, or . sql / . program / . react)", every=0)
+        self.say_pending()
         self.save_state()
         return None
+
+    def say_pending(self, why: str = "") -> None:
+        """PENDING: with the kind ClientRequest thinks it is, so Fred sees its reading before he acts."""
+        p = self.state.pending
+        kind = detect.guess(p["words"])
+        if detect.looks_like_question(p["words"]) and not any(f" {v} " in f" {detect.norm(p['words'])} " for v in ASKS_FOR):
+            kind = "question"  # "how would you design the tables...?" is a question, not a request for SQL
+        label = f"{kind.upper()}?" if kind else "?"
+        event("PENDING", f"{label} {NAMES.get(p['source'], p['source'])}: {p['words'][:200]}{why}  (. to draft · .s .p .r .q to choose · : to correct)",
+              every=0)
+
+    def pending_or_heard(self) -> dict | None:
+        """The waiting request, or else the last thing heard (3 minutes), made the waiting request."""
+        if self.state.pending:
+            return self.state.pending
+        if self.last_speech and (datetime.now() - self.last_speech["at"]).total_seconds() <= 180:
+            t = self.last_speech["text"]
+            self.state.pending = {"source": "captions", "text": t, "image": None, "fresh": t, "chat": None,
+                                  "at": datetime.now().isoformat(timespec="seconds"), "words": t[:1200]}
+            return self.state.pending
+        return None
+
+    def correct(self, words: str) -> dict | None:
+        """: <words> or .s <words>: Fred's correction of what ClientRequest read or heard ("SQL query, students over 35")."""
+        p = self.pending_or_heard()
+        if not p:
+            event("SKIPPED", "nothing to correct yet: no request is waiting and nothing was heard in the last 3 minutes", every=0)
+            return None
+        base = p.setdefault("original", p["words"])
+        p["words"] = f"{base} (Fred's correction: {words.strip()[:400]})"
+        p["fresh"] = p["words"]
+        if p.get("chat"):
+            p["chat"] = p["words"]
+        p["extra"] = [f"Fred corrects what was read or heard; his words win: {words.strip()[:400]}"]
+        self.say_pending()
+        self.save_state()
+        return p
+
+    def _anchors(self, words: str) -> bool:
+        """":sta": a few letters that start a line on the screen point at that part of it (the older use of :)."""
+        screen = (self.last_seen or {}).get("text", "")
+        return len(words.split()) == 1 and len(words) <= 12 and bool(screen) and detect.find_block(screen, words) is not None
 
     @staticmethod
     def _recent(p: dict, seconds: float) -> bool:
@@ -133,17 +176,31 @@ class Engine:
     # ---------- commands ----------
     def command(self, prefix: str, arg: str, source: str = "terminal") -> dict:
         res = commands.run(prefix, arg, self.state, self.rules, self.store)
-        event("RULE", f"{prefix} {arg}".strip() + f" ({NAMES.get(source, source)}): {res['say']}", every=0)
+        fixing = prefix == ":" and "explain" in res and bool(res["explain"]) and not self._anchors(res["explain"]) and bool(self.pending_or_heard())
+        say = f"correction of the waiting request: {res['explain'][:120]} (type . to draft it)" if fixing else res["say"]
+        event("RULE", f"{prefix} {arg}".strip() + f" ({NAMES.get(source, source)}): {say}", every=0)
         if res.get("show"):
             for line in self.show(res["show"]):
                 event("RULE", line, every=0)
+        if res.get("correct"):
+            self.correct(res["correct"])
         if res.get("draft"):
             self.draft_now(**res["draft"])
         if "explain" in res:
-            self.explain(res["explain"])
+            if fixing:
+                self.correct(res["explain"])  # ": SQL query, students over 35": a correction of the request, drafted on the dot
+            else:
+                self.explain(res["explain"])
         if "note" in res:
             self.write_note(**res["note"])
         if "ask" in res:
+            if prefix == ".question":  # .q: the waiting request (or the last thing heard) is the question
+                p = self.pending_or_heard()
+                if p:
+                    self.question = {"text": p["words"], "source": p["source"], "context": p.get("text") or p["words"],
+                                     "at": datetime.now().isoformat(timespec="seconds")}
+                    self.listening = None
+                    self.state.pending = None
             self.ask(**res["ask"])
         self.save_state()
         return res
@@ -160,17 +217,15 @@ class Engine:
                 f"instructions {len(st.instructions)}; pending: {(st.pending or {}).get('words', 'nothing')[:80]}"]
 
     def draft_now(self, kind: str | None = None, defaults_only: bool = False) -> dict | None:
-        p = self.state.pending
-        if not p and self.last_speech and (datetime.now() - self.last_speech["at"]).total_seconds() <= 180:
-            # Fred's dot says it was a request, even when speech was misheard ("UL quarry" for "SQL query"): draft what was just said
-            t = self.last_speech["text"]
-            p = self.state.pending = {"source": "captions", "text": t, "image": None, "fresh": t, "chat": None,
-                                      "at": datetime.now().isoformat(timespec="seconds"), "words": t[:1200]}
-            event("PENDING", f"speech: {t[:160]}  (the last thing heard, drafted because you typed a dot)", every=0)
+        had = self.state.pending
+        p = self.pending_or_heard()  # Fred's dot says it was a request, even when speech was misheard ("UL quarry" for "SQL query")
+        if p and not had:
+            self.say_pending("  [the last thing heard, drafted because you typed a dot]")
         if not p:
             event("SKIPPED", "nothing to draft yet: no new request has been seen since the session started", every=0)
             return None
-        r = self._draft(p["source"], p["text"], p.get("image"), p.get("fresh", ""), p.get("chat"), force=True, kind=kind, defaults_only=defaults_only)
+        r = self._draft(p["source"], p["text"], p.get("image"), p.get("fresh", ""), p.get("chat"), force=True, kind=kind, defaults_only=defaults_only,
+                        extra=p.get("extra"))
         if r and r["result"] == "drafted":
             self.state.pending = None
         elif r:

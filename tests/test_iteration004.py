@@ -68,7 +68,7 @@ def test_a_spoken_follow_up_joins_the_waiting_request(eng):  # noqa: F811
     eng.speech([("done", "mac", "1.2", "Also show how many courses each one takes")])
     eng.speech([("done", "mac", "1.3", "sounds good")])
     assert eng.state.pending["words"] == "Can you write a SQL query that lists the students older than 30? Also show how many courses each one takes"
-    assert any(x.startswith("PENDING: speech: Can you write") for x in eng.said)
+    assert any(x.startswith("PENDING: SQL? speech: Can you write") for x in eng.said)
 
 
 def test_a_one_word_fragment_starts_the_next_line_instead_of_standing_alone():

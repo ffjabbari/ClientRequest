@@ -25,12 +25,12 @@ def eng(tmp_path, monkeypatch):
 
 def test_command_lines_are_recognized_and_ordinary_text_is_not():
     assert commands.parse(".") == (".", "") and commands.parse("..") == ("..", "") and commands.parse("@@") == ("@@", "")
-    assert commands.parse(". sql") == (".", "sql") and commands.parse("  .. always add comments ") == ("..", "always add comments")
+    assert commands.parse(". sql") == (".sql", "") and commands.parse("  .. always add comments ") == ("..", "always add comments")
     assert commands.parse("@ notes") == ("@", "notes")
     for not_cmd in (".NET is fine", "@home", "Write a SQL. Thanks", "", "a . b", "....", ":) thanks", "time: 10:30"):
         assert commands.parse(not_cmd) is None, not_cmd
     cmds, rest = commands.commands_in("Client wants teachers by department\n. sql\nmore notes")
-    assert cmds == [(".", "sql")] and rest == "Client wants teachers by department\nmore notes"
+    assert cmds == [(".sql", "")] and rest == "Client wants teachers by department\nmore notes"
 
 
 def test_rules_are_checked_before_saving():
@@ -48,7 +48,7 @@ def test_rules_are_checked_before_saving():
 def test_a_session_starts_manual_and_a_request_waits_for_a_dot(eng):
     assert eng.state.mode == "manual"
     eng.candidate("notes", "Client wants a SQL of teachers by department", None, fresh="Client wants a SQL of teachers by department")
-    assert eng.state.pending["source"] == "notes" and any(s.startswith("PENDING: DailyNotes") for s in eng.said)
+    assert eng.state.pending["source"] == "notes" and any(s.startswith("PENDING: ") and " DailyNotes: " in s for s in eng.said)
     assert not (eng.brain.out / "SQL.sql").exists()
     eng.command(".", "")
     assert (eng.brain.out / "SQL.sql").exists() and eng.state.pending is None

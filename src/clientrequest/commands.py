@@ -2,6 +2,9 @@
 the meeting chat (Fred's own messages only), a DailyNotes note, a Google Doc or a Word document.
   .                  do it now: draft the current request with the active rules
   . go  (. now)      the same; use it in the meeting chat, where a lone dot is too small for the screen reader to see
+  .s .p .r .q        draft as SQL, PROGRAM or REACT, or answer the QUESTION (any start of the word: .sq .sql .pr .react .qu .question;
+                     with or without a space); words after it correct the request first: .s students over 35
+  : <words>          correct the waiting request (or the last thing heard): ": SQL query, students over 35"; then type .
   . <rule>           run a rule (sql, react, postgres, auto, manual, ...)
   . <English>        an instruction for the drafts, kept for this session
   ..                 do it now with the default rules only
@@ -38,6 +41,8 @@ SOURCES = {"meet": "meet", "meeting": "meet", "chat": "meet", "zoom": "meet", "t
            "dailynotes": "notes", "doc": "doc", "docs": "doc", "document": "doc", "word": "doc", "google": "doc", "data": "data", "label": "data",
            "captions": "captions", "caption": "captions", "cc": "captions", "live": "captions", "room": "captions"}
 ALL_SOURCES = ("meet", "notes", "doc", "data", "captions")
+KIND_WORDS = ("sql", "program", "react", "question")  # what clients ask for; .s .p .r .q and any start of these words
+SHORT = re.compile(r"^\s*\.\s*([A-Za-z]+)(?:\s+(.*?))?\s*$")
 GO_WORDS = ("go", "now", "do it")
 
 
@@ -50,6 +55,9 @@ def parse(line: str, bare: bool = False) -> tuple[str, str] | None:
     n = NOTE_CMD.match(line or "") or (BARE_NOTE.match(line or "") if bare else None)
     if n:
         return n.group(1).lower(), n.group(2)
+    k = short_kind(line or "")
+    if k:
+        return k
     e = EXPLAIN.match(line or "")
     if e and not re.match(r"^\s*:\s*[-)(/|]", line):  # ":)" or ":-" is not an explanation
         return e.group(1), e.group(2)
@@ -60,6 +68,18 @@ def parse(line: str, bare: bool = False) -> tuple[str, str] | None:
     if line.strip().startswith(".@") or (arg and not line.strip()[len(prefix):][:1].isspace()):
         return None
     return prefix, arg
+
+
+def short_kind(line: str) -> tuple[str, str] | None:
+    """(".sql", "students over 35") for ".s students over 35", ". sq", ".SQL", ".p", ".react", ".q"...; None for anything else (".NET")."""
+    if line.lstrip().startswith(".."):
+        return None
+    m = SHORT.match(line)
+    if not m:
+        return None
+    word = m.group(1).lower()
+    hits = [k for k in KIND_WORDS if k.startswith(word)]
+    return (f".{hits[0]}", (m.group(2) or "").strip()) if len(hits) == 1 else None
 
 
 def commands_in(text: str) -> tuple[list[tuple[str, str]], str]:
@@ -117,6 +137,12 @@ def slug(text: str, rules: dict) -> str:
 def run(prefix: str, arg: str, st: State, rules: dict, store) -> dict:
     """Apply one command. Returns {"say": what to tell Fred, "draft": None or {"kind": forced kind or None, "defaults_only": bool}}."""
     word = arg.split(":", 1)[0].strip().lower() if arg else ""
+    if prefix.startswith(".") and prefix[1:] in KIND_WORDS:
+        kind = prefix[1:]
+        fix = f" with your correction: {arg[:100]}" if arg else ""
+        if kind == "question":
+            return {"say": "answering the question now" + fix, "ask": {"mode": "o", "anchor": ""}, "correct": arg}
+        return {"say": f"drafting now as {kind.upper()}" + fix, "draft": {"kind": kind, "defaults_only": False}, "correct": arg}
     if prefix in ("@", "@@"):
         if prefix == "@@" or not arg:
             st.sources = list(ALL_SOURCES)

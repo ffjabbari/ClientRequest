@@ -222,7 +222,7 @@ card("007", "roadmap", "🗺", "Built and designed", "Roadmap", "ClientRequest: 
           ["Better reading", "Claude as the drafting model", "Account approval step", "Same tests pass with the new model"],
       ]))])
 
-card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations 001 to 004",
+card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientRequest: iterations 001 to 005",
      "ClientRequest grows one iteration at a time; each one is an update to ClientRequest, a new tool that works with it, or a link to the Daily apps.",
      "iteration.001: DailyNotes and documents as inputs, a command language, rules configured in SSM, and the ClientRequest UI.",
      [("i001", "iteration.001: DailyNotes and DailyDocuments integration", ul([
@@ -241,6 +241,15 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
           ":n, :o, :y and :m first take a fresh look at the meeting and Live Captions windows, so what was just said is included.",
           "Speech is never a command. A request spoken in the room becomes PENDING like any other (manual mode).",
           "@ captions watches only Live Captions; @@ watches everything.",
+      ])),
+      ("i005", "iteration.005: four kinds, short commands, corrections", ul([
+          "Clients ask for four things: SQL, a program, React, or an answer to a question. .s .p .r .q (any start of sql, program, react, "
+          "question, with or without a space) draft that kind now, or answer the question; words after it correct the request first "
+          "(.s students over 35).",
+          ": <words> corrects what ClientRequest read or heard, for the waiting request or the last thing heard (\": SQL query, students "
+          "over 35\"); it shows the new PENDING line and drafts on the dot.",
+          "Each PENDING line starts with the kind ClientRequest thinks it is (SQL?, PROGRAM?, REACT?, QUESTION?), so Fred sees its reading first.",
+          "A dot with nothing waiting drafts the last thing heard (3 minutes), for requests that were misheard.",
       ])),
       ("i004", "iteration.004: ClientRequest listens", ul([
           "The ClientRequest Listen app turns what the Mac plays (the client's voice in any call app) into text on the Mac, with Apple's speech "
@@ -261,6 +270,9 @@ card("009", "iterations", "🔁", "Built and tested", "Iterations", "ClientReque
       ("commands", "Commands", table(["Type", "Does", "Example"], [
          [".", "Draft the current request now, with the active rules", "."],
          [". go", "The same as a lone dot. Use it in the meeting chat: the screen reader can't see a dot alone in a chat bubble", ". go"],
+         [".s .p .r .q", "Draft as SQL, PROGRAM or REACT, or answer the QUESTION (any start of the word); words after it correct the request first",
+          ".s · .sql · .pr · .re · .q · .s students over 35"],
+         [": words", "Correct what was read or heard (the waiting request, or the last thing heard); then type .", ": SQL query, students over 35"],
          [". rule", "Run a rule", ". sql · . react · . postgres · . auto"],
          [". English", "An instruction for this session's drafts", ". use window functions"],
          ["..", "Draft now with the default rules only", ".."],
@@ -327,7 +339,7 @@ card("010", "future-iterations", "🗺", "Built and designed", "Iteration 001 an
          "never happen in front of the client by accident.",
          "Only Fred types commands. The client just talks, types in the chat or shows a screen.",
      ])),
-      ("done", "Built: iterations 001 to 004", table(["Item", "Status"], [
+      ("done", "Built: iterations 001 to 005", table(["Item", "Status"], [
           ["One program (clientrequest.py); session.py and start-watch.py call it", "Built and tested"],
           ["Inputs: meeting chat or screen, DailyNotes and Docs / Word windows, notes labeled ClientRequest", "Built and tested"],
           ["Commands . .. @ @@ and rules in SSM, manual by default", "Built and tested"],
@@ -336,34 +348,35 @@ card("010", "future-iterations", "🗺", "Built and designed", "Iteration 001 an
           ["iteration.002: captions read continuously (Meet), macOS Live Captions for a client in the room, a fresh look on :n :o :y :m", "Built and tested"],
           ["iteration.003: the call's transcript (Output/TRANSCRIPT.txt), Webex as a meeting window, . go in the chat", "Built and tested"],
           ["iteration.004: ClientRequest listens: the Mac's sound to text on the Mac, HEARD lines, spoken requests", "Built and tested"],
+          ["iteration.005: .s .p .r .q, : corrections, PENDING lines that show the kind", "Built and tested"],
       ]) + note("Next step: use iteration.001 in a few real or practice sessions and write down what gets in the way before building more.")),
       ("plan", "Future iterations", table(["Iteration", "What it adds", "Decision", "Risk", "Done means"], [
-          ["iteration.005 Replies",
+          ["iteration.006 Replies",
            "When a draft truly can't go ahead, a question in Output/REPLIES/REPLYnnn.md and a PENDING line pointing to it; Fred answers in the "
            "terminal with Reply nnn and his answer, and the draft goes ahead",
            "Only for a real blocker (is this a report or a screen?); table names and details stay assumptions in the draft",
            "Too many questions during a call", "Most drafts still need no reply; an answered reply produces the draft within seconds"],
-          ["iteration.005 Handoff",
+          ["iteration.006 Handoff",
            "A HANDOFF.md next to each draft: the request, assumptions, questions, Fred's replies and the client's corrections",
            "Written by ClientRequest with every draft and updated with every reply",
            "Out of date if the client corrects the draft later", "Kiro can build from the folder alone, without the call"],
-          ["iteration.006 Build in Kiro",
+          ["iteration.007 Build in Kiro",
            "Saying \"build Vnnn\" in Kiro turns the draft into a small project: SQL becomes a schema, sample data and the query run with real "
            "output; a program becomes a package with tests; React becomes an app that builds and runs",
            "A Kiro steering rule, not ClientRequest code: it stays in Kiro, with Fred at the keyboard",
            "A draft that guessed the schema wrong", "The project builds and its tests pass from a fresh clone"],
-          ["iteration.007 Test, demo, deploy and document",
+          ["iteration.008 Test, demo, deploy and document",
            "\"test Vnnn\", \"demo Vnnn\", \"deploy Vnnn\" and a one-page summary for the client, all in Kiro",
            "Deploy only when Fred says so, with Terraform and cost tags, taken down after the demo",
            "Something left running and billing", "A demo starts with one command and is down again after it"],
-          ["iteration.008 Drafts in DailyNotes",
+          ["iteration.009 Drafts in DailyNotes",
            "Each draft also becomes a DailyNotes note (label ClientRequest), so it is on the phone and searchable with the call's notes",
            "Through the Daily suite's event bus, like the other Daily apps", "Client material on another device",
            "The note appears within a minute, behind the website's sign-in"],
-          ["iteration.009 Client context",
+          ["iteration.010 Client context",
            "Drafts use the client's earlier meetings and documents (DailyDocuments, DailyNotes) so table and field names are the real ones",
            "Only material Fred has labeled for that client", "Mixing two clients' material", "A second draft for the same client uses names from the first"],
-          ["iteration.010 Calendar link",
+          ["iteration.011 Calendar link",
            "Each request is linked to the DailyCalendar event of the meeting, and the meeting's agenda and minutes list the drafts",
            "Matched by time: the event that is on when the request arrives", "Back-to-back meetings", "Minutes list every draft of that meeting"],
           ["Model upgrade",
@@ -412,6 +425,8 @@ card("011", "getting-started", "🚀", "Startup", "Getting started", "ClientRequ
       ("commands", "4. The commands", table(["Type", "Does"], [
           [".", "Draft the waiting request now"],
           [". go", "The same, for the meeting chat (a lone dot is too small to read there)"],
+          [".s .p .r .q", "Draft as SQL, PROGRAM or REACT, or answer the QUESTION; .s students over 35 corrects and drafts in one line"],
+          [": words", "Correct what was read or heard, then type . (\": SQL query, students over 35\")"],
           [". sql / . program / . react", "Draft it as that kind"],
           [". postgres (any rule name)", "Run that rule"],
           [". use window functions (any words)", "An instruction for this session's drafts"],
@@ -601,9 +616,16 @@ card("013", "voice", "🎙", "Startup", "How to use voice", "ClientRequest: how 
          "!Start the session first, in Terminal: <code>cd ~/REPO_CURSOR/ClientRequest &amp;&amp; python3 scripts/clientrequest.py</code>.",
          "Wait for the line OK: listening to the Mac's sound. Nothing is heard before it.",
          "Type the dot in that session terminal (. and Enter). In the Meet chat a lone dot can't be seen: type . go there instead.",
-         "A spoken request must name what is wanted: SQL, a query, a program, a script, an app, a screen, a report.",
+         "Read the PENDING line first: it starts with what ClientRequest thinks it is (SQL?, PROGRAM?, REACT?, QUESTION?).",
          "Close other tabs that play sound: everything the Mac plays is heard (a YouTube ad too).",
      ])), ("flow", "What happens", diagram("A spoken request, from the voice to the draft", VOICE)),
+      ("choose", "Read it, then choose or correct", table(["You see", "You type"], [
+          ["The kind and the words are right", ". (and Enter)"],
+          ["The kind is wrong, or missing (HEARD but no PENDING: \"UL quarry\" for \"SQL query\")", ".s for SQL, .p for a program, .r for React, .q to answer it as a question"],
+          ["The words are off", ": <what it should be>, for example : SQL query, students over 35; then ."],
+          ["Both, in one line", ".s students over 35, sorted by last name"],
+      ]) + note("Any start of the word works: .s .sq .sql, .p .pro .program, .r .re .react, .q .qu .question. A dot with nothing waiting "
+                "drafts the last thing heard (3 minutes).")),
       ("say", "1. The Mac says it (10 seconds)", table(["Step", "Do"], [
           ["1", "Open a second Terminal window (Cmd+N). Keep the session terminal visible."],
           ["2", "!In the second window type: <code>say \"Write a SQL query to list all university students over the age of 31\"</code> and Enter"],
@@ -643,7 +665,7 @@ card("013", "voice", "🎙", "Startup", "How to use voice", "ClientRequest: how 
           ["Is the session running and listening?", "The session terminal shows OK: listening to the Mac's sound; if not, start the session again"],
           ["Did you type the dot in the right place?", "In the session terminal (. and Enter). In the Meet chat only . go works"],
           ["Was it heard at all?", "A HEARD: line in the session terminal, and the line in Output/TRANSCRIPT.txt"],
-          ["HEARD but no PENDING?", "The request didn't name what is wanted: say \"a SQL query\", \"a program\", \"a React app\""],
+          ["HEARD but no PENDING?", "It was misheard or didn't name what is wanted: type .s, .p, .r or .q anyway, or : and what it should be"],
           ["PROBLEM: listening: can't capture the Mac's sound", "System Settings, Privacy & Security, Screen & System Audio Recording: ClientRequest Listen on; it applies the next time the listener starts (within a minute)"],
           ["Is the sound playing on the Mac?", "The Mac's volume is up (headphones are fine); the iPhone in Meet isn't muted"],
           ["The grey box over the screen", "macOS Live Captions; ClientRequest doesn't use it. Turn it off in System Settings, Accessibility, Live Captions"],
