@@ -39,6 +39,7 @@ class Engine:
         self.question: dict | None = None       # the latest question seen, for :o
         self.listening: dict | None = None      # after :y or :m: Fred is answering; :o writes
         self.readers = {s: C.Reader() for s in LIVE_SOURCES}
+        self.last_speech: dict | None = None    # the last finished line of speech, for a dot when nothing is pending
         self.transcript = Transcript(brain.out, tuple(cfg.get("transcript_sources", ["speech", "mic", "captions"]))) if cfg.get("transcript", True) else None
         self.look = None                        # () -> None: a fresh look at the live windows (set by run), used by :n :o :y :m
         self.cmd_pos = COMMANDS_FILE.stat().st_size if COMMANDS_FILE.exists() else 0
@@ -160,6 +161,12 @@ class Engine:
 
     def draft_now(self, kind: str | None = None, defaults_only: bool = False) -> dict | None:
         p = self.state.pending
+        if not p and self.last_speech and (datetime.now() - self.last_speech["at"]).total_seconds() <= 180:
+            # Fred's dot says it was a request, even when speech was misheard ("UL quarry" for "SQL query"): draft what was just said
+            t = self.last_speech["text"]
+            p = self.state.pending = {"source": "captions", "text": t, "image": None, "fresh": t, "chat": None,
+                                      "at": datetime.now().isoformat(timespec="seconds"), "words": t[:1200]}
+            event("PENDING", f"speech: {t[:160]}  (the last thing heard, drafted because you typed a dot)", every=0)
         if not p:
             event("SKIPPED", "nothing to draft yet: no new request has been seen since the session started", every=0)
             return None
@@ -208,6 +215,7 @@ class Engine:
                     self.transcript.add("mic" if src == "mic" else "speech", text, key=f"{src}:{seg}")
                 if u[0] == "done":
                     event("HEARD", ("(mic) " if src == "mic" else "") + text[:300], every=0)
+                    self.last_speech = {"text": text, "at": datetime.now()}
                     self.heard = (self.heard + [("captions", text)])[-400:]
                     if detect.looks_like_question(text) and not self.listening:
                         self.question = {"text": text, "source": "captions", "context": text, "at": datetime.now().isoformat(timespec="seconds")}

@@ -99,3 +99,17 @@ def test_saying_the_same_request_again_does_not_double_it(eng):  # noqa: F811
     eng.speech([("done", "mac", "1.1", r)])
     eng.speech([("done", "mac", "1.2", r)])
     assert eng.state.pending["words"] == r
+
+
+def test_a_dot_drafts_the_last_thing_heard_even_when_it_was_misheard(eng):  # noqa: F811
+    eng.speech([("done", "mac", "1.1", "Write UL blah to list the university students over the age of 35")])
+    assert eng.state.pending is None  # misheard: no word says what kind it is
+    eng.command(".", "")
+    assert (eng.brain.out / "SQL.sql").exists()
+    assert any("the last thing heard, drafted because you typed a dot" in x for x in eng.said)
+
+
+def test_common_mishearings_of_sql_query_still_count():
+    from clientrequest import detect
+    assert detect.guess("Write UL quarry to list the university students over the age of 35") == "sql"
+    assert detect.guess("write a sequel to list the teachers") == "sql"

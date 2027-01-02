@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 KINDS = {
-    "sql": ["sql", "sal", "query", "report", "select ", "join", "table", "tables", "database", "schema", "group by", "where clause"],
+    "sql": ["sql", "sal", "sequel", "query", "quarry", "queries", "report", "select ", "join", "table", "tables", "database", "schema", "group by", "where clause"],
     "program": ["program", "python", "script", "function", "class ", "api", "endpoint", "algorithm", "code that", "write code"],
     "react": ["react", " ui", "user interface", "screen", "page", "component", "form", "dashboard", "front end", "frontend", "web app"],
 }
@@ -21,7 +21,7 @@ def similar(a: str, b: str) -> float:
     return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio() if a and b else 0.0
 
 
-STRONG = {"sql": [" sql ", " sal ", " query ", " report "], "program": [" python ", " program ", " script "], "react": [" react ", " ui "]}
+STRONG = {"sql": [" sql ", " sal ", " sequel ", " query ", " quarry ", " report "], "program": [" python ", " program ", " script "], "react": [" react ", " ui "]}
 
 
 def guess(text: str) -> str | None:
