@@ -98,8 +98,8 @@ def read_terminal() -> None:
         line = line.strip()
         if not line:
             continue
-        if commands.parse(line, bare=True):
-            engine.send(line, "terminal")
+        if commands.parse(line, bare=True) or line.startswith((".", ":", "@")):
+            engine.send(line, "terminal")  # the watcher decides: it always runs the newest code, even in a session started earlier
         else:
             say("RULE", "commands start with . .. @ or @@ (type . help)")
 

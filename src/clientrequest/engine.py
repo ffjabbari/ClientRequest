@@ -455,6 +455,8 @@ class Engine:
             c = commands.parse(str(msg.get("line", "")), bare=msg.get("from") in ("terminal", "ui"))
             if c:
                 self.command(*c, source=str(msg.get("from", "terminal")))
+            elif msg.get("from") in ("terminal", "ui"):
+                event("RULE", f"not a command: {str(msg.get('line', ''))[:60]} (type . help)", every=0)
 
     def save_state(self) -> None:
         STATE.mkdir(parents=True, exist_ok=True)
