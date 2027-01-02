@@ -632,12 +632,13 @@ card("013", "voice", "🎙", "Startup", "How to use voice", "ClientRequest: how 
       ]) + note("Works, but it's slower than 1 and 2; useful to replay the same request many times.")),
       ("see", "What you should see", pre(
           "OK: 2027-01-01 11:48:20 listening to the Mac's sound (speech to text on this Mac; only the transcript is kept)\n"
-          "HEARD: 2027-01-01 11:48:36 Write a SQL query to list all university students over the age of 31\n"
-          "PENDING: 2027-01-01 11:48:36 speech: Write a SQL query to list all university students over the age of 31  (type . to draft it, ...)\n"
+          "HEARD: 2027-01-01 11:55:37 Write Query to list all university students over the age of 31\n"
+          "PENDING: 2027-01-01 11:55:37 speech: Write Query to list all university students over the age of 31  (type . to draft it, ...)\n"
           ".\n"
-          "RULE: 2027-01-01 11:48:40 . (terminal): drafting now\n"
-          "SQL: 2027-01-01 11:48:44 Output/History/V030/SQL.sql: Write a SQL query to list all university students over the age of 31")
-       + note("Output/TRANSCRIPT.txt gets the same line with its time: keep it open in Kiro.")),
+          "RULE: 2027-01-01 11:55:40 . (terminal): drafting now\n"
+          "SQL: 2027-01-01 11:55:43 Output/History/V030/SQL.sql: Write Query to list all university students over the age of 31")
+       + note("Real lines from Jan 1, 2027 (way 1). \"SQL\" was misheard that time, and the draft was still SQL. "
+              "Output/TRANSCRIPT.txt gets the same line with its time: keep it open in Kiro.")),
       ("fix", "When nothing happens", table(["Check", "How"], [
           ["Is the session running and listening?", "The session terminal shows OK: listening to the Mac's sound; if not, start the session again"],
           ["Did you type the dot in the right place?", "In the session terminal (. and Enter). In the Meet chat only . go works"],
@@ -709,7 +710,7 @@ def main() -> int:
     old = DOCS / "001-design.html"
     if old.exists():
         old.unlink()  # replaced by cards 001 to 007
-    write(DOCS, CARDS, "", " Card 011 is Getting started, card 008 how to run a session and what to check, and card 012 the call's transcript.")
+    write(DOCS, CARDS, "", " Card 011 is Getting started, card 008 how to run a session and what to check, card 012 the call's transcript, and card 013 how to use voice.")
     print(f"Docs/: {len(CARDS)} cards")
     return 0
 
