@@ -124,6 +124,27 @@ def chat_message(text: str, names: list[str] | None = None) -> tuple[str | None,
     return msg, (above if NAME_LINE.match(above) and len(above.split()) >= 2 else None)
 
 
+BROWSER = re.compile(r"[×]|\s[xX]\s*\||\|\s|^#?:?\s*Apps$|All Bookmarks|^f\s|Backgammon|Google Keep", re.M)
+
+
+MEET_SCREENS = ("you left the meeting", "rejoin", "return to home screen", "returning to home screen", "how was the audio and video",
+                "very bad", "very good", "your meeting is safe", "no one can join a meeting unless invited", "admitted by the host",
+                "learn more", "feedback", "upgrade", "your meeting's ready", "add others", "share joining info", "you're the only one here",
+                "others may see your video differently", "turn on captions", "present now", "leave call", "raise hand")
+
+
+def strip_browser(text: str) -> str:
+    """The browser's tab titles ("Google Mer × | Voice - Call x |"), its bookmarks bar, and Meet's own screens ("You left the meeting",
+    "No one can join a meeting unless invited") sit in the meeting window too: they are not the meeting."""
+    out = []
+    for x in text.splitlines():
+        low = re.sub(r"^[•·*\s]+", "", x.strip()).lower().rstrip("?.! ")
+        if BROWSER.search(x.strip()) or any(low.startswith(m) for m in MEET_SCREENS):
+            continue
+        out.append(x)
+    return "\n".join(out)
+
+
 def looks_like_request(text: str) -> bool:
     """A kind word ("sql", "report", "react"...), or a request word ("list", "show", "can you"...) in a sentence of four words or more.
     Talk ("sounds good, I'll get back to you") is neither."""

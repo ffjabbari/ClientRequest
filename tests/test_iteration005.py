@@ -81,3 +81,13 @@ def test_a_question_is_labeled_question_and_a_correction_is_called_a_correction(
     assert any(x.startswith("PENDING: SQL? speech: Can you write") for x in eng.said)
     eng.command(*commands.parse(": and sort by last name"))
     assert any(x.startswith("RULE: : and sort by last name (terminal): correction of the waiting request") for x in eng.said)
+
+
+def test_browser_tabs_and_meets_own_screens_are_not_requests(eng):  # noqa: F811
+    from clientrequest import detect
+    screen = ("• ffjabbari/Da × | 1 Google Onc × | • Using the A x\n| & Google Mer X | 1 Google On X | Voice - Call x | Voice - Call\n"
+              "× G what is the\n#: Apps\nC All Bookmarks\nYou left the meeting\nRejoin\nReturn to home screen\nHow was the audio and video?\n"
+              "Your meeting is safe\nNo one can join a meeting unless invited or\nadmitted by the host\nLearn more\n• Feedback")
+    assert not detect.looks_like_request(detect.strip_browser(screen))
+    eng.screen("meet", screen, None)
+    assert eng.state.pending is None

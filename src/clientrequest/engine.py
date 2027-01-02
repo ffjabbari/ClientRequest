@@ -64,6 +64,8 @@ class Engine:
     # ---------- inputs ----------
     def screen(self, source: str, text: str, image: bytes | None, first: bool = False) -> None:
         """A steady screen from one window: run any new commands in it, then treat the rest as a possible request."""
+        if source == "meet":
+            text = detect.strip_browser(text)
         self.last_seen = {"source": source, "text": text, "image": image}
         if source == "meet":
             msg, author = detect.chat_message(text, self.cfg.get("my_names", []))
@@ -79,6 +81,8 @@ class Engine:
                     self.command(*c, source=source)
                 return
         fresh = self.steady[source].fresh if source in self.steady else text
+        if source == "meet":
+            fresh = detect.strip_browser(fresh)
         cmds, rest = commands.commands_in(fresh)
         if first:
             return  # the first look sees everything as new: it only sets the starting point
